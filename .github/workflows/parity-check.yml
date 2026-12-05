@@ -1,5 +1,6 @@
-# The Parity Check: the suite in src/test/java/.../parity, unchanged, on the Vaadin 8 PetClinic (8088) through the
-# Vaadin 8 Testing Tool. See README, "Parity Check".
+# The Parity Check: the suite in src/test/java/.../parity, unchanged, on the Vaadin 8 PetClinic (main, on 8088)
+# through the Vaadin 8 Testing Tool, and on the migrated PetClinic (this branch, on 8080) through Playwright.
+# See README, "Parity Check".
 name: Parity Check
 
 on:
@@ -19,6 +20,11 @@ jobs:
       VAADIN_OFFLINE_KEY: ${{ secrets.VAADIN_OFFLINE_KEY }}   # TestBench 5.4's licence key
     steps:
       - uses: actions/checkout@v5
+      - name: Check out the Vaadin 8 application (main)
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: petclinic-vaadin8
       # unified-test-bom 0.1.0-SNAPSHOT is not published: build it from unified-testing-tool's main
       - uses: actions/checkout@v5
         with:
@@ -44,9 +50,15 @@ jobs:
           printf '%s' "$VAADIN_OFFLINE_KEY" > ~/.vaadin/offlineKey
       - name: Start the Vaadin 8 application on 8088
         run: |
-          nohup mvn -B -ntp spring-boot:run > v8-app.log 2>&1 &
+          cd petclinic-vaadin8
+          nohup mvn -B -ntp spring-boot:run -Dspring-boot.run.arguments=--server.port=8088 > ../v8-app.log 2>&1 &
           for i in $(seq 1 120); do curl -sf -o /dev/null http://localhost:8088/ && exit 0; sleep 3; done
-          cat v8-app.log; exit 1
+          cat ../v8-app.log; exit 1
+      - name: Start the migrated application on 8080
+        run: |
+          nohup mvn -B -ntp spring-boot:run > app.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf -o /dev/null http://localhost:8080/ && exit 0; sleep 3; done
+          cat app.log; exit 1
       - name: Parity Check on Vaadin 8
         id: vaadin8
         continue-on-error: true
@@ -56,6 +68,30 @@ jobs:
       - name: Report the Vaadin 8 run
         if: always()
         run: scripts/annotate-results.sh "Vaadin 8" vaadin8-run.log
+      # the libraries the browser needs on the runner; the run downloads the browser itself
+      - name: Install the libraries Chromium needs
+        if: ${{ !cancelled() }}
+        run: >
+          mvn -B -ntp exec:java
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.classpathScope=test
+          -Dexec.args="install-deps chromium"
+      - name: Parity Check on the migrated application
+        id: flow
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: mvn -B -ntp test -Pparity-flow -Dparity -Dvaadin.testing.evidence-dir=target/evidence-flow | tee flow-run.log
+        shell: bash -o pipefail {0}
+      - name: Report the migrated application's run
+        if: always()
+        run: scripts/annotate-results.sh "Flow" flow-run.log
+      # also when a run failed: that is when the report says most
+      - name: Report the Parity Check
+        if: ${{ !cancelled() }}
+        run: |
+          mvn -B -ntp -q dependency:copy -Dartifact=org.vaadin.addons:unified-test-api:0.1.0-SNAPSHOT -DoutputDirectory=tools
+          java -cp "tools/*" com.vaadin.testing.unified.report.CompareRuns target/evidence-vaadin8 target/evidence-flow | tee parity-report.txt || [ $? -eq 2 ]
+          grep -m1 '^Parity:' parity-report.txt | sed 's/^/::notice title=Parity Check::/' || true
       - name: Upload the Unified evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,5 +103,5 @@ jobs:
             *.log
           if-no-files-found: ignore
       - name: Fail when a run failed
-        if: steps.vaadin8.outcome == 'failure'
+        if: steps.vaadin8.outcome == 'failure' || steps.flow.outcome == 'failure'
         run: exit 1
