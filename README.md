@@ -26,7 +26,7 @@ mvn spring-boot:run
 mvn package && java -jar target/spring-petclinic-vaadin8-1.0.0-SNAPSHOT.jar
 ```
 
-Then open <http://localhost:8080>. The H2 console is at <http://localhost:8080/h2-console>
+Then open <http://localhost:8088>. The H2 console is at <http://localhost:8088/h2-console>
 (JDBC URL `jdbc:h2:mem:petclinic`).
 
 ### Production build
@@ -88,6 +88,44 @@ mvn test
 - `OwnerRepositoryTests`: JPA queries and cascading saves of pets and visits
 - `PetClinicApplicationTests`: boots the whole app and checks the Vaadin bootstrap page and theme
 - `ViewParamsTests`: view parameter parsing
+
+## Parity Check
+
+The application is being migrated to Vaadin 25 (Flow) as a *Parity Migration*: the migrated application keeps the
+texts, ids and paths of this one, so that one suite of Unified UI Tests passes, unchanged, on both. The suite is in
+`src/test/java/org/springframework/samples/petclinic/parity`; every class is marked `@ParityCheck`. It follows the
+[Parity Check guide](https://github.com/parttio/unified-testing-tool/blob/main/docs/guide/parity-check.md) of the
+Unified API. The Vaadin 8 application serves on 8088, the migrated one on 8080.
+
+### The Unified API is a local SNAPSHOT build
+
+The suite uses `unified-test-bom` **0.1.0-SNAPSHOT**, which is not published to any Maven repository. Install it
+into your local Maven repository from a build of
+[unified-testing-tool](https://github.com/parttio/unified-testing-tool)'s `main` before running the suite (or any
+Maven build of this project, which resolves the suite's dependencies too):
+
+```bash
+git clone https://github.com/parttio/unified-testing-tool
+mvn -f unified-testing-tool/pom.xml install -DskipTests
+```
+
+### Running it
+
+The applications run outside the tests. A plain `mvn test` runs the unit tests only, never the suite.
+
+```bash
+mvn spring-boot:run &                       # the Vaadin 8 application, http://localhost:8088 (#! navigation)
+mvn test -Pparity-vaadin8 -Dvaadin.testing.evidence-dir=target/evidence-vaadin8
+```
+
+- `-Pparity-vaadin8` runs the suite on the Vaadin 8 Testing Tool (TestBench 5.4, Chrome). TestBench 5.4 needs a
+  TestBench licence key in `~/.vaadin/offlineKey` (or in the `VAADIN_OFFLINE_KEY` environment variable), and a
+  ChromeDriver that matches the installed Chrome.
+- `-Pparity-flow -Dparity` runs the suite on the migrated application at <http://localhost:8080>, through Selenium
+  (TestBench 25). `parity-flow` is active by default and `-Pparity-vaadin8` turns it off: TestBench 5.4 and
+  TestBench 25 can't share a classpath.
+- The workflow `.github/workflows/parity-check.yml` does the same on GitHub Actions, with the key in the
+  `VAADIN_OFFLINE_KEY` secret.
 
 ## License
 

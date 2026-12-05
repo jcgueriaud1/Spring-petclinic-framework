@@ -1,0 +1,61 @@
+# The Parity Check: the suite in src/test/java/.../parity, unchanged, on the Vaadin 8 PetClinic (8088) through the
+# Vaadin 8 Testing Tool. See README, "Parity Check".
+name: Parity Check
+
+on:
+  push:
+    branches: [vaadin25]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    name: Parity Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VAADIN_OFFLINE_KEY: ${{ secrets.VAADIN_OFFLINE_KEY }}   # TestBench 5.4's licence key
+    steps:
+      - uses: actions/checkout@v4
+      # unified-test-bom 0.1.0-SNAPSHOT is not published: build it from unified-testing-tool's main
+      - uses: actions/checkout@v4
+        with:
+          repository: parttio/unified-testing-tool
+          ref: main
+          path: unified-testing-tool
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache the Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-parity-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-maven-parity-
+      - name: Install the Unified API 0.1.0-SNAPSHOT
+        run: mvn -B -ntp -f unified-testing-tool/pom.xml install -DskipTests
+      # TestBench 5.4 reads the key from a file, not from the environment
+      - name: Write the licence key where TestBench 5.4 reads it
+        run: |
+          mkdir -p ~/.vaadin
+          printf '%s' "$VAADIN_OFFLINE_KEY" > ~/.vaadin/offlineKey
+      - name: Start the Vaadin 8 application on 8088
+        run: |
+          nohup mvn -B -ntp spring-boot:run > v8-app.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf -o /dev/null http://localhost:8088/ && exit 0; sleep 3; done
+          cat v8-app.log; exit 1
+      - name: Parity Check on Vaadin 8
+        run: mvn -B -ntp test -Pparity-vaadin8 -Dvaadin.testing.evidence-dir=target/evidence-vaadin8
+      - name: Upload the Unified evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-evidence-parity
+          path: |
+            target/evidence-*/
+            target/surefire-reports/
+            *.log
+          if-no-files-found: ignore
