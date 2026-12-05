@@ -43,6 +43,14 @@ jobs:
           restore-keys: ${{ runner.os }}-maven-parity-
       - name: Install the Unified API 0.1.0-SNAPSHOT
         run: mvn -B -ntp -f unified-testing-tool/pom.xml install -DskipTests
+      # a download from Maven Central can fail now and then: resolve both applications' builds, retrying
+      - name: Resolve the dependencies
+        run: |
+          for i in 1 2 3; do
+            mvn -B -ntp -q test-compile && mvn -B -ntp -q -f petclinic-vaadin8/pom.xml compile && exit 0
+            sleep 15
+          done
+          exit 1
       # TestBench 5.4 reads the key from a file, not from the environment
       - name: Write the licence key where TestBench 5.4 reads it
         run: |
