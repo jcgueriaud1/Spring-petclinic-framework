@@ -11,6 +11,11 @@ if [ -z "$totals" ]; then
   exit 0
 fi
 echo "::notice title=$name::$totals"
+# the distinct root causes, which the per-test annotations below may cut off
+cat target/surefire-reports/*.txt 2>/dev/null | grep -E '^Caused by: ' | sed 's/[[:space:]]*$//' | sort | uniq -c | sort -rn |
+  head -5 | while read -r cause; do
+    echo "::warning title=$name cause::$(echo "$cause" | cut -c1-1800)"
+  done
 for f in target/surefire-reports/*.txt; do
   [ -f "$f" ] || continue
   # each failure: the test, then its first lines (the failed step and the message), on one line
