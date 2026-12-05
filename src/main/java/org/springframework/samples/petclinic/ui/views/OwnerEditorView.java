@@ -1,27 +1,29 @@
 package org.springframework.samples.petclinic.ui.views;
 
-import com.vaadin.data.BeanValidationBinder;
-import com.vaadin.data.Binder;
-import com.vaadin.event.ShortcutAction.KeyCode;
-import com.vaadin.navigator.ViewChangeListener.ViewChangeEvent;
-import com.vaadin.spring.annotation.SpringView;
-import com.vaadin.ui.Button;
-import com.vaadin.ui.FormLayout;
-import com.vaadin.ui.HorizontalLayout;
-import com.vaadin.ui.Notification;
-import com.vaadin.ui.TextField;
-import com.vaadin.ui.themes.ValoTheme;
+import com.vaadin.flow.component.Key;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.binder.BeanValidationBinder;
+import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.router.Route;
 
 import org.springframework.samples.petclinic.owner.Owner;
 import org.springframework.samples.petclinic.owner.OwnerRepository;
+import org.springframework.samples.petclinic.ui.MainLayout;
 import org.springframework.samples.petclinic.ui.Navigation;
+import org.springframework.samples.petclinic.ui.Notifications;
 import org.springframework.samples.petclinic.ui.ViewParams;
 
 /**
  * Create or update an owner. Parameters: {@code new} or {@code ownerId}.
  */
-@SpringView(name = OwnerEditorView.VIEW_NAME)
-public class OwnerEditorView extends AbstractPetClinicView {
+@Route(value = OwnerEditorView.VIEW_NAME + "/:params*", layout = MainLayout.class)
+public class OwnerEditorView extends AbstractPetClinicView implements BeforeEnterObserver {
 
     public static final String VIEW_NAME = "owner-edit";
 
@@ -42,8 +44,8 @@ public class OwnerEditorView extends AbstractPetClinicView {
         binder.bindInstanceFields(this);
 
         save.setId("save-owner");
-        save.addStyleName(ValoTheme.BUTTON_PRIMARY);
-        save.setClickShortcut(KeyCode.ENTER);
+        save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        save.addClickShortcut(Key.ENTER);
         save.addClickListener(e -> save());
         Button cancel = new Button("Cancel", e -> {
             if (owner.isNew()) {
@@ -55,8 +57,9 @@ public class OwnerEditorView extends AbstractPetClinicView {
 
         FormLayout form = new FormLayout(firstName, lastName, address, city, telephone,
                 new HorizontalLayout(save, cancel));
-        form.setMargin(false);
-        addComponents(title("Owner"), form);
+        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+        form.setMaxWidth("320px");
+        add(title("Owner"), form);
     }
 
     private static TextField field(String caption, String id) {
@@ -67,14 +70,15 @@ public class OwnerEditorView extends AbstractPetClinicView {
     }
 
     @Override
-    public void enter(ViewChangeEvent event) {
-        if (ViewParams.isNewAt(event.getParameters(), 0)) {
+    public void beforeEnter(BeforeEnterEvent event) {
+        String parameters = parameters(event);
+        if (ViewParams.isNewAt(parameters, 0)) {
             owner = new Owner();
         } else {
-            owner = ViewParams.intAt(event.getParameters(), 0).flatMap(owners::findById)
-                    .orElseThrow(() -> new IllegalArgumentException("Owner not found: " + event.getParameters()));
+            owner = ViewParams.intAt(parameters, 0).flatMap(owners::findById)
+                    .orElseThrow(() -> new IllegalArgumentException("Owner not found: " + parameters));
         }
-        save.setCaption(owner.isNew() ? "Add Owner" : "Update Owner");
+        save.setText(owner.isNew() ? "Add Owner" : "Update Owner");
         binder.readBean(owner);
         firstName.focus();
     }
@@ -83,8 +87,7 @@ public class OwnerEditorView extends AbstractPetClinicView {
         if (binder.writeBeanIfValid(owner)) {
             boolean created = owner.isNew();
             Owner saved = owners.save(owner);
-            Notification.show(created ? "New Owner Created" : "Owner Values Updated",
-                    Notification.Type.TRAY_NOTIFICATION);
+            Notifications.tray(created ? "New Owner Created" : "Owner Values Updated");
             Navigation.ownerDetails(saved.getId());
         } else {
             binder.validate();

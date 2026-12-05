@@ -2,32 +2,34 @@ package org.springframework.samples.petclinic.ui.views;
 
 import java.time.format.DateTimeFormatter;
 
-import com.vaadin.icons.VaadinIcons;
-import com.vaadin.navigator.ViewChangeListener.ViewChangeEvent;
-import com.vaadin.spring.annotation.SpringView;
-import com.vaadin.ui.Button;
-import com.vaadin.ui.Component;
-import com.vaadin.ui.CssLayout;
-import com.vaadin.ui.FormLayout;
-import com.vaadin.ui.Grid;
-import com.vaadin.ui.HorizontalLayout;
-import com.vaadin.ui.Label;
-import com.vaadin.ui.VerticalLayout;
-import com.vaadin.ui.themes.ValoTheme;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.router.Route;
 
 import org.springframework.samples.petclinic.owner.Owner;
 import org.springframework.samples.petclinic.owner.OwnerRepository;
 import org.springframework.samples.petclinic.owner.Pet;
 import org.springframework.samples.petclinic.owner.Visit;
-import org.springframework.samples.petclinic.ui.Buttons;
+import org.springframework.samples.petclinic.ui.Labels;
+import org.springframework.samples.petclinic.ui.MainLayout;
 import org.springframework.samples.petclinic.ui.Navigation;
 import org.springframework.samples.petclinic.ui.ViewParams;
 
 /**
  * Owner information with the owner's pets and their visits. Parameters: {@code ownerId}.
  */
-@SpringView(name = OwnerDetailsView.VIEW_NAME)
-public class OwnerDetailsView extends AbstractPetClinicView {
+@Route(value = OwnerDetailsView.VIEW_NAME + "/:params*", layout = MainLayout.class)
+public class OwnerDetailsView extends AbstractPetClinicView implements BeforeEnterObserver {
 
     public static final String VIEW_NAME = "owner";
 
@@ -40,103 +42,88 @@ public class OwnerDetailsView extends AbstractPetClinicView {
     }
 
     @Override
-    public void enter(ViewChangeEvent event) {
-        Owner owner = ViewParams.intAt(event.getParameters(), 0)
+    public void beforeEnter(BeforeEnterEvent event) {
+        String parameters = parameters(event);
+        Owner owner = ViewParams.intAt(parameters, 0)
                 .flatMap(owners::findById)
-                .orElseThrow(() -> new IllegalArgumentException("Owner not found: " + event.getParameters()));
+                .orElseThrow(() -> new IllegalArgumentException("Owner not found: " + parameters));
 
-        removeAllComponents();
-        addComponent(title("Owner Information"));
-        addComponent(ownerInfo(owner));
+        removeAll();
+        add(title("Owner Information"));
+        add(ownerInfo(owner));
 
-        Button edit = Buttons.create("Edit Owner", VaadinIcons.EDIT, e -> Navigation.editOwner(owner.getId()));
+        Button edit = new Button("Edit Owner", VaadinIcon.EDIT.create(), e -> Navigation.editOwner(owner.getId()));
         edit.setId("edit-owner");
-        Button addPet = Buttons.create("Add New Pet", VaadinIcons.PLUS, e -> Navigation.newPet(owner.getId()));
+        Button addPet = new Button("Add New Pet", VaadinIcon.PLUS.create(), e -> Navigation.newPet(owner.getId()));
         addPet.setId("add-pet");
-        addPet.addStyleName(ValoTheme.BUTTON_PRIMARY);
-        addComponent(new HorizontalLayout(edit, addPet));
+        addPet.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        add(new HorizontalLayout(edit, addPet));
 
-        addComponent(subtitle("Pets and Visits"));
+        add(subtitle("Pets and Visits"));
         if (owner.getPets().isEmpty()) {
-            Label none = new Label("This owner has no pets yet.");
-            none.addStyleName("pc-muted");
-            addComponent(none);
+            add(Labels.label("This owner has no pets yet.", "pc-muted"));
         }
         for (Pet pet : owner.getPetsSorted()) {
-            addComponent(petCard(owner, pet));
+            add(petCard(owner, pet));
         }
     }
 
     private Component ownerInfo(Owner owner) {
         FormLayout info = new FormLayout();
-        info.addStyleName("pc-info");
-        info.setMargin(false);
-        info.addComponents(
-                value("Name", "<b>" + escape(owner.getFullName()) + "</b>", "owner-name"),
-                value("Address", escape(owner.getAddress()), "owner-address"),
-                value("City", escape(owner.getCity()), "owner-city"),
-                value("Telephone", escape(owner.getTelephone()), "owner-telephone"));
+        info.addClassName("pc-info");
+        info.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1, FormLayout.ResponsiveStep.LabelsPosition.ASIDE));
+        info.addFormItem(withId(Labels.bold(owner.getFullName()), "owner-name"), "Name");
+        info.addFormItem(withId(Labels.label(owner.getAddress()), "owner-address"), "Address");
+        info.addFormItem(withId(Labels.label(owner.getCity()), "owner-city"), "City");
+        info.addFormItem(withId(Labels.label(owner.getTelephone()), "owner-telephone"), "Telephone");
         return info;
     }
 
     private Component petCard(Owner owner, Pet pet) {
-        FormLayout petInfo = new FormLayout(
-                value("Name", "<b>" + escape(pet.getName()) + "</b>", null),
-                value("Birth Date", pet.getBirthDate() == null ? "" : DATE_FORMAT.format(pet.getBirthDate()), null),
-                value("Type", escape(String.valueOf(pet.getType())), null));
-        petInfo.setMargin(false);
+        FormLayout petInfo = new FormLayout();
+        petInfo.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1, FormLayout.ResponsiveStep.LabelsPosition.ASIDE));
+        petInfo.addFormItem(Labels.bold(pet.getName()), "Name");
+        petInfo.addFormItem(Labels.label(pet.getBirthDate() == null ? "" : DATE_FORMAT.format(pet.getBirthDate())),
+                "Birth Date");
+        petInfo.addFormItem(Labels.label(String.valueOf(pet.getType())), "Type");
         petInfo.setWidth("280px");
 
-        Grid<Visit> visits = new Grid<>();
-        visits.addColumn(v -> v.getDate() == null ? "" : DATE_FORMAT.format(v.getDate()))
-                .setCaption("Visit Date").setWidth(140);
-        visits.addColumn(Visit::getDescription).setCaption("Description");
-        visits.setItems(pet.getVisits());
-        visits.setWidth("100%");
-        visits.setHeightByRows(Math.max(1, pet.getVisits().size()));
-        visits.setSelectionMode(Grid.SelectionMode.NONE);
-
         Button editPet = new Button("Edit Pet", e -> Navigation.editPet(owner.getId(), pet.getId()));
-        editPet.addStyleNames(ValoTheme.BUTTON_LINK, ValoTheme.BUTTON_SMALL);
+        editPet.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
         Button addVisit = new Button("Add Visit", e -> Navigation.newVisit(owner.getId(), pet.getId()));
-        addVisit.addStyleNames(ValoTheme.BUTTON_LINK, ValoTheme.BUTTON_SMALL);
+        addVisit.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
 
         Component visitArea;
         if (pet.getVisits().isEmpty()) {
-            Label none = new Label("No visits yet.");
-            none.addStyleName("pc-muted");
-            visitArea = none;
+            visitArea = Labels.label("No visits yet.", "pc-muted");
         } else {
+            Grid<Visit> visits = new Grid<>();
+            visits.addColumn(v -> v.getDate() == null ? "" : DATE_FORMAT.format(v.getDate()))
+                    .setHeader("Visit Date").setWidth("140px").setFlexGrow(0);
+            visits.addColumn(Visit::getDescription).setHeader("Description");
+            visits.setItems(pet.getVisits());
+            visits.setWidthFull();
+            visits.setAllRowsVisible(true);
+            visits.setSelectionMode(Grid.SelectionMode.NONE);
             visitArea = visits;
         }
         VerticalLayout right = new VerticalLayout(visitArea, new HorizontalLayout(editPet, addVisit));
-        right.setMargin(false);
-        right.setWidth("100%");
+        right.setPadding(false);
+        right.setWidthFull();
 
         HorizontalLayout card = new HorizontalLayout(petInfo, right);
-        card.setWidth("100%");
-        card.setExpandRatio(right, 1);
+        card.setWidthFull();
+        card.setFlexGrow(1, right);
 
-        CssLayout wrapper = new CssLayout(card);
-        wrapper.addStyleName("pc-card");
-        wrapper.setWidth("100%");
+        Div wrapper = new Div(card);
+        wrapper.addClassName("pc-card");
+        wrapper.setWidthFull();
         wrapper.setId("pet-" + pet.getId());
         return wrapper;
     }
 
-    static Label value(String caption, String html, String id) {
-        Label label = new Label(html, com.vaadin.shared.ui.ContentMode.HTML);
-        label.setCaption(caption);
-        if (id != null) {
-            label.setId(id);
-        }
+    private static Span withId(Span label, String id) {
+        label.setId(id);
         return label;
-    }
-
-    static String escape(String text) {
-        if (text == null) {
-            return "";
-        }
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 }

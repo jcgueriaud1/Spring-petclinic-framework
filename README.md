@@ -1,8 +1,9 @@
-# Spring PetClinic — Vaadin 8 edition
+# Spring PetClinic — Vaadin edition
 
 A fork of the classic [Spring PetClinic](https://github.com/spring-projects/spring-petclinic) sample.
 It keeps the domain model, the database schema and the sample data, and replaces the Thymeleaf/Spring MVC
-front end with a server-side **Vaadin 8** UI.
+front end with a server-side **Vaadin** UI. The UI was written in Vaadin 8; on this branch it is migrated to
+**Vaadin 25 (Flow)**, as a Parity Migration ([Parity Check](#parity-check)). The Vaadin 8 application is on `main`.
 
 ![Find owners](docs/find-owners.png)
 
@@ -10,43 +11,40 @@ front end with a server-side **Vaadin 8** UI.
 
 | Layer      | Technology                                             |
 |------------|--------------------------------------------------------|
-| UI         | Vaadin 8.14 (Valo theme, `@SpringUI`, `@SpringView`)   |
-| Integration| Vaadin Spring Boot starter 3.2                         |
-| Backend    | Spring Boot 2.7, Spring Data JPA, Hibernate Validator  |
+| UI         | Vaadin 25 (Flow, Lumo theme, `@Route`)                 |
+| Integration| Vaadin Spring Boot starter                             |
+| Backend    | Spring Boot 4.1, Spring Data JPA, Hibernate Validator  |
 | Database   | H2 in-memory, loaded from `db/h2/schema.sql` + `data.sql` |
-| Java       | 17 or newer (tested on 21)                             |
-
-> Vaadin 8 depends on `javax.servlet`, so the project uses Spring Boot 2.7 (the last `javax` line), not Boot 3.
+| Java       | 21 or newer                                            |
 
 ## Running
 
 ```bash
 mvn spring-boot:run
 # or
-mvn package && java -jar target/spring-petclinic-vaadin8-1.0.0-SNAPSHOT.jar
+mvn package && java -jar target/spring-petclinic-vaadin-1.0.0-SNAPSHOT.jar
 ```
 
-Then open <http://localhost:8088>. The H2 console is at <http://localhost:8088/h2-console>
+Then open <http://localhost:8080>. The H2 console is at <http://localhost:8080/h2-console>
 (JDBC URL `jdbc:h2:mem:petclinic`).
+
+Any Maven build resolves the Parity Check suite's dependencies, so install the Unified API first:
+[The Unified API is a local SNAPSHOT build](#the-unified-api-is-a-local-snapshot-build).
 
 ### Production build
 
-In development, Vaadin compiles the SCSS theme on the fly. For production, compile the theme
-ahead of time and turn on Vaadin production mode:
-
 ```bash
 mvn clean package -Pproduction
-java -jar target/spring-petclinic-vaadin8-1.0.0-SNAPSHOT.jar --spring.profiles.active=prod
+java -jar target/spring-petclinic-vaadin-1.0.0-SNAPSHOT.jar --spring.profiles.active=prod
 ```
 
-The `production` profile writes `styles.css` next to `styles.scss` in `src/main/resources`. The file is
-gitignored, and `mvn clean` deletes it so dev mode goes back to on-the-fly compilation.
+The `production` profile builds Vaadin's production bundle.
 
 ## Features
 
-The screens match the original application:
+The screens match the original application, at the same paths:
 
-| Screen           | Route (`#!…`)              | Notes |
+| Screen           | Path                       | Notes |
 |------------------|----------------------------|-------|
 | Welcome          | *(empty)*                  | |
 | Find owners      | `owners`                   | Search by last name prefix. Empty search lists everyone; a single match opens the owner. |
@@ -55,28 +53,31 @@ The screens match the original application:
 | Add / edit pet   | `pet-edit/{ownerId}/{new\|petId}` | Unique pet name per owner, birth date not in the future |
 | Add visit        | `visit-new/{ownerId}/{petId}` | Shows previous visits |
 | Veterinarians    | `vets`                     | Cached with Spring Cache |
-| Error            | `oups`                     | Throws on purpose to show the error handler |
+| Error            | `oups`                     | Throws on purpose to show the error view |
 
 ![Owner details](docs/owner-details.png)
+
+The screenshots show the Vaadin 8 application.
 
 ## Project layout
 
 ```
 src/main/java/org/springframework/samples/petclinic
-├── PetClinicApplication.java
+├── PetClinicApplication.java   Spring Boot application and Vaadin application shell
 ├── model/        BaseEntity, NamedEntity, Person
 ├── owner/        Owner, Pet, PetType, Visit, OwnerRepository
 ├── vet/          Vet, Specialty, VetRepository
 ├── system/       cache configuration
 └── ui/
-    ├── PetClinicUI.java        navbar + Spring navigator view display + error handler
+    ├── MainLayout.java         navbar and the view area
     ├── Navigation.java         navigation shortcuts between views
-    ├── ViewParams.java         parsing of "ownerId/petId" style view parameters
-    └── views/                  one class per screen
+    ├── ViewParams.java         parsing of "ownerId/petId" style path parameters
+    ├── Labels, DateFields, Notifications   Vaadin 8 components, migrated for parity
+    └── views/                  one class per screen, the error view and the not-found view
 src/main/resources
 ├── application.properties
 ├── db/h2/                      schema and sample data
-└── VAADIN/themes/petclinic/    Valo-based SCSS theme
+└── META-INF/resources/         styles/petclinic.css and img/
 ```
 
 ## Tests
@@ -86,13 +87,14 @@ mvn test
 ```
 
 - `OwnerRepositoryTests`: JPA queries and cascading saves of pets and visits
-- `PetClinicApplicationTests`: boots the whole app and checks the Vaadin bootstrap page and theme
-- `ViewParamsTests`: view parameter parsing
+- `PetClinicApplicationTests`: boots the whole app and checks the Vaadin bootstrap page and the stylesheet
+- `ViewParamsTests`: path parameter parsing
 
 ## Parity Check
 
-The application is being migrated to Vaadin 25 (Flow) as a *Parity Migration*: the migrated application keeps the
-texts, ids and paths of this one, so that one suite of Unified UI Tests passes, unchanged, on both. The suite is in
+The application is migrated from Vaadin 8 (`main`) to Vaadin 25 (Flow) as a *Parity Migration*: the migrated
+application keeps the texts, ids and paths of the Vaadin 8 one, so that one suite of Unified UI Tests passes,
+unchanged, on both. The suite is in
 `src/test/java/org/springframework/samples/petclinic/parity`; every class is marked `@ParityCheck`. It follows the
 [Parity Check guide](https://github.com/parttio/unified-testing-tool/blob/main/docs/guide/parity-check.md) of the
 Unified API. The Vaadin 8 application serves on 8088, the migrated one on 8080.
@@ -114,16 +116,23 @@ mvn -f unified-testing-tool/pom.xml install -DskipTests
 The applications run outside the tests. A plain `mvn test` runs the unit tests only, never the suite.
 
 ```bash
-mvn spring-boot:run &                       # the Vaadin 8 application, http://localhost:8088 (#! navigation)
+# the Vaadin 8 application, from main, on http://localhost:8088 (#! navigation)
+git worktree add ../petclinic-vaadin8 main
+(cd ../petclinic-vaadin8 && mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8088) &
+# the migrated application, on http://localhost:8080
+mvn spring-boot:run &
+
 mvn test -Pparity-vaadin8 -Dvaadin.testing.evidence-dir=target/evidence-vaadin8
+mvn test -Pparity-flow -Dparity -Dvaadin.testing.evidence-dir=target/evidence-flow
 ```
 
 - `-Pparity-vaadin8` runs the suite on the Vaadin 8 Testing Tool (TestBench 5.4, Chrome). TestBench 5.4 needs a
   TestBench licence key in `~/.vaadin/offlineKey` (or in the `VAADIN_OFFLINE_KEY` environment variable), and a
   ChromeDriver that matches the installed Chrome.
-- `-Pparity-flow -Dparity` runs the suite on the migrated application at <http://localhost:8080>, through Selenium
-  (TestBench 25). `parity-flow` is active by default and `-Pparity-vaadin8` turns it off: TestBench 5.4 and
-  TestBench 25 can't share a classpath.
+- `-Pparity-flow -Dparity` runs the suite on the migrated application at <http://localhost:8080>, through
+  Playwright; add `-Dvaadin.testing.tool=selenium` for Selenium (TestBench 25). `parity-flow` is active by default
+  and `-Pparity-vaadin8` turns it off: TestBench 5.4 and TestBench 25 can't share a classpath. To use an installed
+  Chromium rather than the one Playwright downloads, add `-Dvaadin.testing.playwright.executable=<path>`.
 - The workflow `.github/workflows/parity-check.yml` does the same on GitHub Actions, with the key in the
   `VAADIN_OFFLINE_KEY` secret.
 

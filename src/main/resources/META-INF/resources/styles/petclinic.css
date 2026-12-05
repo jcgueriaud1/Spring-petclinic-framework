@@ -1,0 +1,154 @@
+/* The PetClinic look, ported from the Vaadin 8 Valo theme (petclinic.scss) onto Lumo */
+html {
+  --pc-green: #6db33f;
+  --pc-green-dark: #568f31;
+  --pc-brown: #34302d;
+  --pc-grey: #838789;
+  --lumo-primary-color: var(--pc-green);
+  --lumo-primary-color-50pct: rgba(109, 179, 63, 0.5);
+  --lumo-primary-color-10pct: rgba(109, 179, 63, 0.1);
+  --lumo-primary-text-color: var(--pc-green-dark);
+  --lumo-border-radius-m: 3px;
+  --lumo-font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --lumo-font-size-m: 15px;
+}
+
+body {
+  background: #f1f1f1;
+}
+
+.pc-root {
+  display: flex;
+  flex-direction: column;
+  background: #f1f1f1;
+}
+
+/* ----- Navbar --------------------------------------------------------------- */
+.pc-navbar {
+  background: var(--pc-brown);
+  border-top: 4px solid var(--pc-green);
+  padding: 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.pc-brand {
+  color: #fff;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+  padding: 12px 0;
+}
+
+.pc-brand vaadin-icon {
+  color: var(--pc-green);
+  margin-right: 6px;
+}
+
+.pc-brand b {
+  color: var(--pc-green);
+}
+
+.pc-nav-items {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+vaadin-button.pc-nav-item {
+  color: #f1f1f1;
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  height: 64px;
+  border-radius: 0;
+  margin: 0;
+  padding: 0 16px;
+}
+
+vaadin-button.pc-nav-item:hover,
+vaadin-button.pc-nav-item:focus {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+vaadin-button.pc-nav-item.active {
+  background: var(--pc-green);
+  color: #fff;
+}
+
+/* ----- Content -------------------------------------------------------------- */
+.pc-view-container {
+  flex: 1;
+  overflow: auto;
+}
+
+.pc-page {
+  max-width: 1100px;
+  margin: 24px auto;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  border-radius: 3px;
+}
+
+.pc-title {
+  display: block;
+  width: 100%;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--pc-brown);
+  border-bottom: 2px solid var(--pc-green);
+  padding-bottom: 6px;
+}
+
+.pc-subtitle {
+  display: block;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--pc-brown);
+  margin-top: 12px;
+}
+
+.pc-muted {
+  color: var(--pc-grey);
+}
+
+vaadin-button.pc-link {
+  color: var(--pc-green-dark);
+  font-weight: 600;
+}
+
+.pc-info vaadin-form-item::part(label) {
+  color: var(--pc-grey);
+}
+
+.pc-card {
+  box-sizing: border-box;
+  border: 1px solid #e3e3e3;
+  border-left: 4px solid var(--pc-green);
+  border-radius: 3px;
+  padding: 12px 16px;
+  background: #fafafa;
+}
+
+vaadin-grid::part(header-cell) {
+  background: var(--pc-brown);
+  color: #fff;
+}
+
+.pc-welcome-image {
+  max-width: 90vw;
+}
+
+.pc-welcome-image,
+.pc-error-image {
+  margin-top: 24px;
+}
+
+.pc-error-message {
+  color: #c0392b;
+  font-weight: 600;
+}

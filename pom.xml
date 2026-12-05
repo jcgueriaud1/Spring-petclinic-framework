@@ -7,29 +7,24 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>2.7.18</version>
+    <version>4.1.1</version>
     <relativePath/>
   </parent>
 
   <groupId>org.springframework.samples</groupId>
-  <artifactId>spring-petclinic-vaadin8</artifactId>
+  <artifactId>spring-petclinic-vaadin</artifactId>
   <version>1.0.0-SNAPSHOT</version>
-  <name>Spring PetClinic (Vaadin 8)</name>
-  <description>Fork of the Spring PetClinic sample with a Vaadin 8 user interface</description>
+  <name>Spring PetClinic (Vaadin)</name>
+  <description>Fork of the Spring PetClinic sample with a Vaadin user interface, migrated from Vaadin 8 to Vaadin 25 (Flow)</description>
 
   <properties>
-    <java.version>17</java.version>
-    <vaadin.version>8.14.3</vaadin.version>
-    <vaadin-spring-boot.version>3.2.1</vaadin-spring-boot.version>
+    <java.version>21</java.version>
+    <vaadin.version>25.3.5</vaadin.version>
 
-    <!-- The Parity Check suite (src/test/java/.../parity): Unified UI Tests, run against a running application.
-         The Unified API is built for Java 21, JUnit 6 and Vaadin 25: the suite needs them on the test classpath. -->
+    <!-- The Parity Check suite (src/test/java/.../parity): Unified UI Tests, run against a running application -->
     <unified-test.version>0.1.0-SNAPSHOT</unified-test.version>
-    <vaadin25.version>25.3.5</vaadin25.version>
-    <maven.compiler.testRelease>21</maven.compiler.testRelease>
-    <junit-jupiter.version>6.0.3</junit-jupiter.version>
-    <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
-    <vaadin.testing.tool>selenium</vaadin.testing.tool>
+    <vaadin.testing.tool>playwright</vaadin.testing.tool>
+    <vaadin.testing.playwright.executable></vaadin.testing.playwright.executable>
     <vaadin.testing.base-url>http://localhost:8080</vaadin.testing.base-url>
     <vaadin.testing.vaadin8.fragment-navigation>false</vaadin.testing.vaadin8.fragment-navigation>
     <!-- a plain "mvn test" runs the unit tests only; the parity runs select the parity-check tag instead -->
@@ -57,30 +52,19 @@
   </dependencyManagement>
 
   <dependencies>
-    <!-- Vaadin 8 -->
+    <!-- Vaadin 25 -->
     <dependency>
       <groupId>com.vaadin</groupId>
       <artifactId>vaadin-spring-boot-starter</artifactId>
-      <version>${vaadin-spring-boot.version}</version>
     </dependency>
+    <!-- development mode (mvn spring-boot:run); not in a production build -->
     <dependency>
       <groupId>com.vaadin</groupId>
-      <artifactId>vaadin-server</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.vaadin</groupId>
-      <artifactId>vaadin-client-compiled</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.vaadin</groupId>
-      <artifactId>vaadin-themes</artifactId>
+      <artifactId>vaadin-dev</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <!-- Spring -->
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-web</artifactId>
-    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -104,6 +88,10 @@
       <artifactId>h2</artifactId>
       <scope>runtime</scope>
     </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-h2console</artifactId>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -117,25 +105,23 @@
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa-test</artifactId>
+      <scope>test</scope>
+    </dependency>
 
-    <!-- The Parity Check suite: the Unified API, and the Flow classes its Wrappers name -->
+    <!-- The Parity Check suite: the Unified API (the Flow classes its Wrappers name come with the application) -->
     <dependency>
       <groupId>org.vaadin.addons</groupId>
       <artifactId>unified-test-api</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Playwright doesn't clash with TestBench 5.4: a plain dependency, for the migrated application's run -->
     <dependency>
-      <groupId>com.vaadin</groupId>
-      <artifactId>vaadin-core</artifactId>
-      <version>${vaadin25.version}</version>
+      <groupId>org.vaadin.addons</groupId>
+      <artifactId>unified-test-playwright</artifactId>
       <scope>test</scope>
-      <exclusions>
-        <!-- Flow's push (Atmosphere 3) would make the Vaadin 8 application's tests start Atmosphere -->
-        <exclusion>
-          <groupId>com.vaadin</groupId>
-          <artifactId>flow-push</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.junit.platform</groupId>
@@ -164,23 +150,9 @@
             <vaadin.testing.tool>${vaadin.testing.tool}</vaadin.testing.tool>
             <vaadin.testing.base-url>${vaadin.testing.base-url}</vaadin.testing.base-url>
             <vaadin.testing.vaadin8.fragment-navigation>${vaadin.testing.vaadin8.fragment-navigation}</vaadin.testing.vaadin8.fragment-navigation>
+            <vaadin.testing.playwright.executable>${vaadin.testing.playwright.executable}</vaadin.testing.playwright.executable>
             <com.vaadin.testbench.Parameters.headless>true</com.vaadin.testbench.Parameters.headless>
           </systemPropertyVariables>
-        </configuration>
-      </plugin>
-      <!-- The production profile compiles the theme in place; remove it on clean so dev mode
-           keeps compiling the SCSS on the fly -->
-      <plugin>
-        <artifactId>maven-clean-plugin</artifactId>
-        <configuration>
-          <filesets>
-            <fileset>
-              <directory>src/main/resources/VAADIN/themes</directory>
-              <includes>
-                <include>*/styles.css</include>
-              </includes>
-            </fileset>
-          </filesets>
         </configuration>
       </plugin>
     </plugins>
@@ -195,20 +167,6 @@
       <activation>
         <activeByDefault>true</activeByDefault>
       </activation>
-      <properties>
-        <!-- Spring Boot's dependency management pins Selenium by this property -->
-        <selenium.version>4.52.0</selenium.version>
-      </properties>
-      <!-- the Vaadin 8 BOM manages TestBench 5: TestBench 25 needs its own versions -->
-      <dependencyManagement>
-        <dependencies>
-          <dependency>
-            <groupId>com.vaadin</groupId>
-            <artifactId>vaadin-testbench-core</artifactId>
-            <version>25.3.2</version>
-          </dependency>
-        </dependencies>
-      </dependencyManagement>
       <dependencies>
         <dependency>
           <groupId>org.vaadin.addons</groupId>
@@ -278,6 +236,78 @@
             <type>pom</type>
             <scope>import</scope>
           </dependency>
+          <!-- The Vaadin 25 BOM, imported above in this pom, manages Selenium 4.52, and an import declared first
+               wins over this profile's selenium-bom import: Selenium 4.13 needs entries of its own -->
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-api</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-chrome-driver</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-chromium-driver</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-edge-driver</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-firefox-driver</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-http</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-ie-driver</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-json</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-manager</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-os</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-remote-driver</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-safari-driver</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-support</artifactId>
+            <version>${selenium.version}</version>
+          </dependency>
         </dependencies>
       </dependencyManagement>
       <dependencies>
@@ -289,26 +319,20 @@
       </dependencies>
     </profile>
 
-    <!-- mvn clean package -Pproduction : pre-compiled theme, run with spring profile "prod" -->
+    <!-- mvn clean package -Pproduction : the production bundle -->
     <profile>
       <id>production</id>
       <build>
         <plugins>
-          <!-- Pre-compiles the SCSS theme: production mode does not compile SCSS on the fly -->
           <plugin>
             <groupId>com.vaadin</groupId>
             <artifactId>vaadin-maven-plugin</artifactId>
             <version>${vaadin.version}</version>
-            <configuration>
-              <warSourceDirectory>${project.build.outputDirectory}</warSourceDirectory>
-              <webappDirectory>${project.build.outputDirectory}/VAADIN/widgetsets</webappDirectory>
-            </configuration>
             <executions>
               <execution>
-                <!-- compiles styles.css next to styles.scss, before resources are copied -->
-                  <phase>generate-resources</phase>
                 <goals>
-                  <goal>compile-theme</goal>
+                  <goal>prepare-frontend</goal>
+                  <goal>build-frontend</goal>
                 </goals>
               </execution>
             </executions>

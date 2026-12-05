@@ -2,31 +2,38 @@ package org.springframework.samples.petclinic;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.boot.test.web.server.LocalServerPort;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class PetClinicApplicationTests {
 
-    @Autowired
-    private TestRestTemplate rest;
+    @LocalServerPort
+    private int port;
 
-    @Test
-    void servesVaadinBootstrapPage() {
-        ResponseEntity<String> response = rest.getForEntity("/", String.class);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).contains("vaadin.initApplication").contains("petclinic");
+    private HttpResponse<String> get(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
-    void servesCompiledTheme() {
-        ResponseEntity<String> response = rest.getForEntity("/VAADIN/themes/petclinic/styles.css", String.class);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).contains(".pc-navbar");
+    void servesVaadinBootstrapPage() throws Exception {
+        HttpResponse<String> response = get("/");
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("window.Vaadin");
+    }
+
+    @Test
+    void servesTheStylesheet() throws Exception {
+        HttpResponse<String> response = get("/styles/petclinic.css");
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains(".pc-navbar");
     }
 }

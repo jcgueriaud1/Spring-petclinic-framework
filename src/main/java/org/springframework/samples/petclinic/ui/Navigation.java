@@ -1,6 +1,6 @@
 package org.springframework.samples.petclinic.ui;
 
-import com.vaadin.ui.UI;
+import com.vaadin.flow.component.UI;
 
 import org.springframework.samples.petclinic.ui.views.FindOwnersView;
 import org.springframework.samples.petclinic.ui.views.OwnerDetailsView;
@@ -9,15 +9,15 @@ import org.springframework.samples.petclinic.ui.views.PetEditorView;
 import org.springframework.samples.petclinic.ui.views.VisitEditorView;
 
 /**
- * Type-safe-ish navigation shortcuts between PetClinic views.
+ * Type-safe-ish navigation shortcuts between PetClinic views, by path.
  */
 public final class Navigation {
 
     private Navigation() {
     }
 
-    private static void go(String state) {
-        UI.getCurrent().getNavigator().navigateTo(state);
+    public static void go(String path) {
+        UI.getCurrent().navigate(path);
     }
 
     public static void findOwners() {
