@@ -1,0 +1,6 @@
+@import "petclinic.scss";
+
+/* Theme name as a selector so the theme can be combined with others on the same page */
+.petclinic {
+  @include petclinic;
+}

@@ -1,0 +1,11 @@
+target/
+*.iml
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+
+# Compiled Vaadin theme (generated from SCSS)
+src/main/resources/VAADIN/themes/*/styles.css
