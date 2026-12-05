@@ -56,6 +56,12 @@ jobs:
         run: |
           mkdir -p ~/.vaadin
           printf '%s' "$VAADIN_OFFLINE_KEY" > ~/.vaadin/offlineKey
+          # whether the secret reaches the job: its length only, never its content
+          if [ -z "$VAADIN_OFFLINE_KEY" ]; then
+            echo "::error title=Licence::The VAADIN_OFFLINE_KEY secret is empty or not available to this workflow"
+          else
+            echo "::notice title=Licence::VAADIN_OFFLINE_KEY is set (${#VAADIN_OFFLINE_KEY} characters)"
+          fi
       - name: Start the Vaadin 8 application on 8088
         run: |
           cd petclinic-vaadin8
