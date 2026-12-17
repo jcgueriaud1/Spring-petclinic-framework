@@ -136,6 +136,12 @@ mvn test -Pparity-flow -Dparity -Dvaadin.testing.evidence-dir=target/evidence-fl
 - The workflow `.github/workflows/parity-check.yml` does the same on GitHub Actions, with the key in the
   `VAADIN_OFFLINE_KEY` secret.
 
+## Rust
+
+`rust/` is a migration of this application to Rust in progress: Axum on the server, the same Vaadin web components
+and Lumo theme in the browser. It is a Parity Migration too: the Parity Check suite runs on it unchanged. See
+[rust/README.md](rust/README.md).
+
 ## License
 
 The original Spring PetClinic is released under the Apache License 2.0; this fork keeps that license.

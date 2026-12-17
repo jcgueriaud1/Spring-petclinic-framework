@@ -1,0 +1,102 @@
+# The Rust PetClinic (rust/): its own tests, then the Parity Check classes it passes, unchanged, through Playwright.
+# A class joins PARITY_TESTS when its views are migrated. See rust/README.md.
+name: Rust
+
+on:
+  push:
+    paths:
+      - 'rust/**'
+      - 'src/test/java/**/parity/**'
+      - 'src/main/resources/db/h2/data.sql'
+      - 'src/main/resources/META-INF/resources/**'
+      - '.github/workflows/rust.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PARITY_TESTS: 'VetsParityTest,ErrorAndWelcomeParityTest#showsNotFound'
+
+jobs:
+  rust:
+    name: Rust tests and Parity Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: rust/frontend/package-lock.json
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+      - name: Build the frontend
+        working-directory: rust/frontend
+        run: npm ci && npm run build
+      - name: Check the formatting and the lints
+        working-directory: rust
+        run: cargo fmt --check && cargo clippy --all-targets -- -D warnings
+      - name: Rust tests
+        working-directory: rust
+        run: cargo test
+      - name: Start the Rust application on 8080
+        working-directory: rust
+        run: |
+          cargo build --release
+          nohup ./target/release/petclinic > ../rust-app.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8080/vets && exit 0; sleep 1; done
+          cat ../rust-app.log; exit 1
+
+      # unified-test-bom 0.1.0-SNAPSHOT is not published: build it from unified-testing-tool's main
+      - uses: actions/checkout@v5
+        with:
+          repository: parttio/unified-testing-tool
+          ref: main
+          path: unified-testing-tool
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache the Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-rust-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-rust-
+            ${{ runner.os }}-maven-parity-
+      - name: Install the Unified API 0.1.0-SNAPSHOT
+        run: mvn -B -ntp -f unified-testing-tool/pom.xml install -DskipTests
+      - name: Install the libraries Chromium needs
+        run: >
+          mvn -B -ntp exec:java
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.classpathScope=test
+          -Dexec.args="install-deps chromium"
+      - name: Parity Check on the Rust application
+        run: >
+          mvn -B -ntp test -Pparity-flow -Dparity "-Dtest=$PARITY_TESTS"
+          -Dvaadin.testing.evidence-dir=target/evidence-rust | tee rust-run.log
+        shell: bash -o pipefail {0}
+      - name: Report the run
+        if: always()
+        run: scripts/annotate-results.sh "Rust" rust-run.log
+      - name: Upload the Unified evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-evidence-rust
+          path: |
+            target/evidence-rust/
+            target/surefire-reports/
+            *.log
+          if-no-files-found: ignore

@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% block view %}
+<span class="v-label pc-title">Veterinarians</span>
+<vaadin-grid id="vets-grid" all-rows-visible multi-sort-priority="prepend" style="width: 100%;" data-items="vets-items">
+  <vaadin-grid-column path="nameSort" data-text="name" data-sorter="Name"></vaadin-grid-column>
+  <vaadin-grid-column header="Specialties" path="specialties"></vaadin-grid-column>
+</vaadin-grid>
+{% endblock %}
+{% block data %}
+<script type="application/json" id="vets-items">{{ items|safe }}</script>
+{% endblock %}

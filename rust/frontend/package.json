@@ -1,0 +1,20 @@
+{
+  "name": "petclinic-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p . && vite build"
+  },
+  "dependencies": {
+    "@vaadin/button": "25.3.5",
+    "@vaadin/grid": "25.3.5",
+    "@vaadin/icon": "25.3.5",
+    "@vaadin/icons": "25.3.5",
+    "@vaadin/vaadin-lumo-styles": "25.3.5",
+    "@vaadin/vertical-layout": "25.3.5"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}

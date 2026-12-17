@@ -1,0 +1,8 @@
+/target
+/frontend/node_modules
+/frontend/dist
+
+# the root .gitignore ignores these for Flow's generated frontend; here they are the frontend's own
+!/frontend/package.json
+!/frontend/package-lock.json
+!/frontend/tsconfig.json
