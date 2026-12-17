@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  PARITY_TESTS: 'VetsParityTest,ErrorAndWelcomeParityTest#showsNotFound'
+  PARITY_TESTS: 'VetsParityTest,ErrorAndWelcomeParityTest'
 
 jobs:
   rust:

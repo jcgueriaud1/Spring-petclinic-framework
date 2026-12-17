@@ -3,8 +3,10 @@
 //! The pages keep the Flow application's paths, texts, ids and CSS classes, so that the Parity Check suite
 //! (`src/test/java/.../parity`) runs on this application unchanged.
 
+mod error;
 mod layout;
 mod vets;
+mod welcome;
 
 use std::path::PathBuf;
 
@@ -14,11 +16,14 @@ use axum::http::{StatusCode, Uri};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use serde::Serialize;
+use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::services::ServeDir;
 use tower_http::trace::TraceLayer;
 
 use crate::vet::VetRepository;
+pub use error::ViewError;
 use layout::Layout;
+pub use welcome::CRASH_MESSAGE;
 
 /// What the handlers share.
 #[derive(Clone)]
@@ -46,11 +51,16 @@ impl Default for StaticFiles {
 
 pub fn router(state: AppState, files: StaticFiles) -> Router {
     Router::new()
+        .route("/", get(welcome::show))
+        .route("/oups", get(welcome::crash))
         .route("/vets", get(vets::show))
         .nest_service("/assets", ServeDir::new(files.assets))
         // a path that is neither a view nor a file is the not-found view
         .fallback_service(ServeDir::new(files.public).not_found_service(get(not_found).with_state(())))
         .with_state(state)
+        // the inner layer first: a panic fails as an error does, then the error view is rendered for either
+        .layer(CatchPanicLayer::custom(error::panic_response))
+        .layer(axum::middleware::from_fn(error::error_pages))
         .layer(TraceLayer::new_for_http())
 }
 
@@ -76,35 +86,6 @@ async fn not_found(uri: Uri) -> Response {
     let path = uri.path().trim_start_matches('/').to_owned();
     let view = NotFoundView { layout: Layout::for_path(&path), path };
     render(&view, StatusCode::NOT_FOUND).unwrap_or_else(IntoResponse::into_response)
-}
-
-/// The error view: shown when a view fails, with the error's message, as the Flow application's `ErrorView`.
-#[derive(Template)]
-#[template(path = "error.html")]
-struct ErrorView {
-    layout: Layout,
-    message: String,
-}
-
-/// An error that ends a request with the error view.
-#[derive(Debug)]
-pub struct ViewError(anyhow::Error);
-
-impl<E: Into<anyhow::Error>> From<E> for ViewError {
-    fn from(error: E) -> Self {
-        Self(error.into())
-    }
-}
-
-impl IntoResponse for ViewError {
-    fn into_response(self) -> Response {
-        tracing::error!(error = ?self.0, "a view failed");
-        let view = ErrorView { layout: Layout::for_path("oups"), message: self.0.to_string() };
-        match view.render() {
-            Ok(html) => (StatusCode::INTERNAL_SERVER_ERROR, Html(html)).into_response(),
-            Err(_) => (StatusCode::INTERNAL_SERVER_ERROR, "An unexpected error occurred.").into_response(),
-        }
-    }
 }
 
 /// JSON for a `<script type="application/json">` element, from which a view's script reads a grid's items: `<` is

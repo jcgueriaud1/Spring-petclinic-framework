@@ -5,12 +5,13 @@ repository was: the Rust application keeps the Flow application's paths, texts, 
 same Vaadin web components with the same Lumo theme, so that the Parity Check suite
 (`src/test/java/.../parity`) runs on it **unchanged**, through Playwright.
 
-The migration is in progress: the layout, the veterinarians view and the not-found view are migrated.
+The migration is in progress: the layout, the welcome view, the veterinarians view, the error view (and `oups`,
+which fails on purpose) and the not-found view are migrated.
 
 | Parity Check class | On Rust |
 |---|---|
 | `VetsParityTest` | 3 of 3 |
-| `ErrorAndWelcomeParityTest` | 1 of 4 (`showsNotFound`) |
+| `ErrorAndWelcomeParityTest` | 4 of 4 |
 | the others | not migrated yet |
 
 ## Stack
@@ -39,6 +40,14 @@ The Parity Check's Playwright driver waits, after each action, until no Flow cli
 while a request is in flight: a view's script that calls the server wraps the call in `whileBusy`
 (`frontend/src/busy.ts`). The client is not named `TypeScript`: with only a client of that name, the driver waits
 three seconds for Flow to start.
+
+### Errors
+
+A handler that fails returns a `ViewError`, whose message the error view shows; a handler that panics shows the
+error view too, with a generic message. The error view is rendered in a middleware (`src/web/error.rs`), in the
+layout of the path that failed, so the navigation bar shows the failed view's section, as Flow does. The error view
+answers 500 and the not-found view 404, where Flow's development mode answers 200 for both: the Parity Check reads
+the pages, not the status.
 
 ### Grids
 
@@ -71,5 +80,5 @@ The Parity Check runs from the repository's root, on the Rust application runnin
 the root README, *Parity Check*, for installing the Unified API):
 
 ```bash
-mvn test -Pparity-flow -Dparity -Dtest='VetsParityTest' -Dvaadin.testing.evidence-dir=target/evidence-rust
+mvn test -Pparity-flow -Dparity -Dtest='VetsParityTest,ErrorAndWelcomeParityTest' -Dvaadin.testing.evidence-dir=target/evidence-rust
 ```

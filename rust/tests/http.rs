@@ -23,7 +23,7 @@ async fn get(path: &str) -> (StatusCode, String, String) {
 
 #[tokio::test]
 async fn serves_a_view_with_the_flow_client_registry() {
-    let (status, content_type, body) = get("/vets").await;
+    let (status, content_type, body) = get("/").await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(content_type.starts_with("text/html"), "{content_type}");
@@ -73,4 +73,33 @@ async fn shows_the_not_found_view_for_an_unknown_path() {
     assert!(content_type.starts_with("text/html"), "{content_type}");
     assert!(body.contains(r#"<span class="v-label pc-title">Page not found</span>"#));
     assert!(body.contains(r#"There is no page called "no-such-page"."#), "{body}");
+}
+
+#[tokio::test]
+async fn shows_the_welcome_view() {
+    let (status, _, body) = get("/").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains(r#"<span class="v-label pc-title">Welcome</span>"#));
+    assert!(body.contains(r#"<img class="pc-welcome-image" src="/img/pets.svg""#));
+    assert!(body.contains(r#"class="pc-nav-item active" theme="tertiary" id="nav-home""#));
+}
+
+#[tokio::test]
+async fn serves_the_welcome_image() {
+    let (status, content_type, _) = get("/img/pets.svg").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(content_type.starts_with("image/svg+xml"), "{content_type}");
+}
+
+#[tokio::test]
+async fn oups_fails_into_the_error_view() {
+    let (status, content_type, body) = get("/oups").await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(content_type.starts_with("text/html"), "{content_type}");
+    assert!(body.contains(r#"<span class="v-label pc-title">Something happened...</span>"#));
+    assert!(body.contains(&format!(r#"id="error-message">{}</span>"#, petclinic::web::CRASH_MESSAGE)));
+    assert!(body.contains(r#"class="pc-nav-item active" theme="tertiary" id="nav-oups""#));
 }
