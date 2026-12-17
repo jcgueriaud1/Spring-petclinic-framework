@@ -7,8 +7,6 @@ on:
     paths:
       - 'rust/**'
       - 'src/test/java/**/parity/**'
-      - 'src/main/resources/db/h2/data.sql'
-      - 'src/main/resources/META-INF/resources/**'
       - '.github/workflows/rust.yml'
   workflow_dispatch:
 

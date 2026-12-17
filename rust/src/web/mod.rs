@@ -50,11 +50,10 @@ pub struct StaticFiles {
 }
 
 impl Default for StaticFiles {
-    /// The files in this repository: the frontend build, and the Spring application's public files, shared while
-    /// both applications exist.
+    /// The files of this crate: the frontend build and `public/`.
     fn default() -> Self {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        Self { assets: root.join("frontend/dist"), public: root.join("../src/main/resources/META-INF/resources") }
+        Self { assets: root.join("frontend/dist"), public: root.join("public") }
     }
 }
 

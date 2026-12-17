@@ -53,11 +53,13 @@ Find owners searches through `/api/owners`, so the page stays at `owners`, as in
   ASCII digits only.
 - The owner search reads `%` and `_` literally; the Spring application's `LIKE` took them for wildcards.
 
-Shared with the Spring application while both exist, so that they can't differ:
+The application needs nothing outside `rust/`:
 
-- the sample data, `../src/main/resources/db/h2/data.sql`, read with H2's `default` ids made SQLite's `NULL`
-  (`src/db.rs`); the schema has a SQLite version, `db/schema.sql`
-- the stylesheet and the images, `../src/main/resources/META-INF/resources`, served at `/styles` and `/img`
+- `db/schema.sql` and `db/data.sql`: the Spring application's schema and sample data for SQLite, loaded at startup
+- `public/`: the PetClinic stylesheet and image, served at `/styles` and `/img`
+
+They were copied from the Spring application (`src/main/resources`), which keeps its own while it exists: a change
+to one copy is not in the other.
 
 ### How the UI tests wait for the Rust application
 
@@ -91,7 +93,7 @@ cargo run                                       # http://localhost:8080
 ```
 
 `PORT` changes the port. `PETCLINIC_ASSETS` and `PETCLINIC_PUBLIC` change where the static files are read from, by
-default this repository's `frontend/dist` and the Spring application's public files.
+default `frontend/dist` and `public/`.
 
 ## Tests
 
