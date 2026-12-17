@@ -1,5 +1,5 @@
-# The Rust PetClinic (rust/): its own tests, then the Parity Check classes it passes, unchanged, through Playwright.
-# A class joins PARITY_TESTS when its views are migrated. See rust/README.md.
+# The Rust PetClinic (rust/): its own tests, then the whole Parity Check suite, unchanged, through Playwright.
+# See rust/README.md.
 name: Rust
 
 on:
@@ -14,9 +14,6 @@ on:
 
 permissions:
   contents: read
-
-env:
-  PARITY_TESTS: 'VetsParityTest,ErrorAndWelcomeParityTest'
 
 jobs:
   rust:
@@ -84,7 +81,7 @@ jobs:
           -Dexec.args="install-deps chromium"
       - name: Parity Check on the Rust application
         run: >
-          mvn -B -ntp test -Pparity-flow -Dparity "-Dtest=$PARITY_TESTS"
+          mvn -B -ntp test -Pparity-flow -Dparity
           -Dvaadin.testing.evidence-dir=target/evidence-rust | tee rust-run.log
         shell: bash -o pipefail {0}
       - name: Report the run

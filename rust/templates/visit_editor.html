@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% block view %}
+<span class="v-label pc-title">New Visit</span>
+<span class="v-label pc-subtitle">Pet</span>
+<vaadin-grid multi-sort-priority="prepend" all-rows-visible style="width: 100%;" data-items="pet-item">
+  <vaadin-grid-column path="name" header="Name"></vaadin-grid-column>
+  <vaadin-grid-column path="birthDate" header="Birth Date"></vaadin-grid-column>
+  <vaadin-grid-column path="type" header="Type"></vaadin-grid-column>
+  <vaadin-grid-column path="owner" header="Owner"></vaadin-grid-column>
+</vaadin-grid>
+<vaadin-form-layout style="max-width: 420px;" data-form data-props='{"responsiveSteps":[{"minWidth":"0","columns":1}]}'>
+  <vaadin-date-picker id="date" label="Date" data-field="date" value="{{ date }}" required manual-validation></vaadin-date-picker>
+  <vaadin-text-field id="description" label="Description" data-field="description" required manual-validation autofocus style="width: 420px;"></vaadin-text-field>
+  <vaadin-horizontal-layout theme="spacing">
+    <vaadin-button theme="primary" id="save-visit" data-submit>Add Visit</vaadin-button>
+    <vaadin-button data-href="/owner/{{ owner_id }}">Cancel</vaadin-button>
+  </vaadin-horizontal-layout>
+</vaadin-form-layout>
+<span class="v-label pc-subtitle">Previous Visits</span>
+<vaadin-grid multi-sort-priority="prepend" all-rows-visible style="width: 100%;" data-items="visit-items">
+  <vaadin-grid-column path="date" header="Date" width="140px" flex-grow="0"></vaadin-grid-column>
+  <vaadin-grid-column path="description" header="Description"></vaadin-grid-column>
+</vaadin-grid>
+{% endblock %}
+{% block data %}
+<script type="application/json" id="pet-item">{{ pet|safe }}</script>
+<script type="application/json" id="visit-items">{{ visits|safe }}</script>
+{% endblock %}

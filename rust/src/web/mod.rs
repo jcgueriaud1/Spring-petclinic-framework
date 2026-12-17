@@ -4,8 +4,14 @@
 //! (`src/test/java/.../parity`) runs on this application unchanged.
 
 mod error;
+mod forms;
 mod layout;
+mod owner_details;
+mod owner_editor;
+mod owners;
+mod pet_editor;
 mod vets;
+mod visit_editor;
 mod welcome;
 
 use std::path::PathBuf;
@@ -20,6 +26,8 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::services::ServeDir;
 use tower_http::trace::TraceLayer;
 
+use crate::owner::{Owner, OwnerRepository};
+use crate::params;
 use crate::vet::VetRepository;
 pub use error::ViewError;
 use layout::Layout;
@@ -28,6 +36,7 @@ pub use welcome::CRASH_MESSAGE;
 /// What the handlers share.
 #[derive(Clone)]
 pub struct AppState {
+    pub owners: OwnerRepository,
     pub vets: VetRepository,
 }
 
@@ -54,6 +63,18 @@ pub fn router(state: AppState, files: StaticFiles) -> Router {
         .route("/", get(welcome::show))
         .route("/oups", get(welcome::crash))
         .route("/vets", get(vets::show))
+        // the Flow routes take any parameters after the view's path ("owner/:params*"): the views read them
+        .route("/owners", get(owners::show))
+        .route("/owners/{*params}", get(owners::show))
+        .route("/api/owners", get(owners::api_search))
+        .route("/owner", get(owner_details::show))
+        .route("/owner/{*params}", get(owner_details::show))
+        .route("/owner-edit", get(owner_editor::show).post(owner_editor::save))
+        .route("/owner-edit/{*params}", get(owner_editor::show).post(owner_editor::save))
+        .route("/pet-edit", get(pet_editor::show).post(pet_editor::save))
+        .route("/pet-edit/{*params}", get(pet_editor::show).post(pet_editor::save))
+        .route("/visit-new", get(visit_editor::show).post(visit_editor::save))
+        .route("/visit-new/{*params}", get(visit_editor::show).post(visit_editor::save))
         .nest_service("/assets", ServeDir::new(files.assets))
         // a path that is neither a view nor a file is the not-found view
         .fallback_service(ServeDir::new(files.public).not_found_service(get(not_found).with_state(())))
@@ -72,6 +93,26 @@ pub type ViewResult = Result<Response, ViewError>;
 
 fn render(template: &impl Template, status: StatusCode) -> ViewResult {
     Ok((status, Html(template.render()?)).into_response())
+}
+
+/// The owner the first parameter names, or the error the Flow application's views fail with.
+async fn find_owner(state: &AppState, parameters: &str) -> Result<Owner, ViewError> {
+    let owner = match params::int_at(parameters, 0) {
+        Some(id) => state.owners.find_by_id(id).await?,
+        None => None,
+    };
+    owner.ok_or_else(|| ViewError::from(anyhow::anyhow!("Owner not found: {parameters}")))
+}
+
+/// The owner the first parameter names and the id of the owner's pet the second one names, or the error the Flow
+/// application's views fail with.
+async fn find_pet(state: &AppState, parameters: &str) -> Result<(Owner, i64), ViewError> {
+    let owner = find_owner(state, parameters).await?;
+    let pet = params::int_at(parameters, 1).and_then(|id| owner.pet(id)).map(|pet| pet.id);
+    match pet {
+        Some(pet) => Ok((owner, pet)),
+        None => Err(anyhow::anyhow!("Pet not found: {parameters}").into()),
+    }
 }
 
 /// The not-found view: the path the user asked for, and a link back to Find owners.

@@ -138,8 +138,8 @@ mvn test -Pparity-flow -Dparity -Dvaadin.testing.evidence-dir=target/evidence-fl
 
 ## Rust
 
-`rust/` is a migration of this application to Rust in progress: Axum on the server, the same Vaadin web components
-and Lumo theme in the browser. It is a Parity Migration too: the Parity Check suite runs on it unchanged. See
+`rust/` is this application migrated to Rust: Axum on the server, the same Vaadin web components and Lumo theme in
+the browser. It is a Parity Migration too: the whole Parity Check suite passes on it, unchanged. See
 [rust/README.md](rust/README.md).
 
 ## License

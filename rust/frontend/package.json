@@ -7,9 +7,15 @@
   },
   "dependencies": {
     "@vaadin/button": "25.3.5",
+    "@vaadin/combo-box": "25.3.5",
+    "@vaadin/date-picker": "25.3.5",
+    "@vaadin/form-layout": "25.3.5",
     "@vaadin/grid": "25.3.5",
+    "@vaadin/horizontal-layout": "25.3.5",
     "@vaadin/icon": "25.3.5",
     "@vaadin/icons": "25.3.5",
+    "@vaadin/notification": "25.3.5",
+    "@vaadin/text-field": "25.3.5",
     "@vaadin/vaadin-lumo-styles": "25.3.5",
     "@vaadin/vertical-layout": "25.3.5"
   },

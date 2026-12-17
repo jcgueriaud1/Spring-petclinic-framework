@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% block view %}
+<span class="v-label pc-title">Owner Information</span>
+<vaadin-form-layout class="pc-info" data-props='{"responsiveSteps":[{"minWidth":"0","columns":1,"labelsPosition":"aside"}]}'>
+  <vaadin-form-item><label slot="label">Name</label><span class="v-label" id="owner-name"><b>{{ owner.full_name() }}</b></span></vaadin-form-item>
+  <vaadin-form-item><label slot="label">Address</label><span class="v-label" id="owner-address">{{ owner.address }}</span></vaadin-form-item>
+  <vaadin-form-item><label slot="label">City</label><span class="v-label" id="owner-city">{{ owner.city }}</span></vaadin-form-item>
+  <vaadin-form-item><label slot="label">Telephone</label><span class="v-label" id="owner-telephone">{{ owner.telephone }}</span></vaadin-form-item>
+</vaadin-form-layout>
+<vaadin-horizontal-layout theme="spacing">
+  <vaadin-button id="edit-owner" data-href="/owner-edit/{{ owner.id }}"><vaadin-icon icon="vaadin:edit" slot="prefix"></vaadin-icon>Edit Owner</vaadin-button>
+  <vaadin-button theme="primary" id="add-pet" data-href="/pet-edit/{{ owner.id }}/new"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>Add New Pet</vaadin-button>
+</vaadin-horizontal-layout>
+<span class="v-label pc-subtitle">Pets and Visits</span>
+{%- if pets.is_empty() %}
+<span class="v-label pc-muted">This owner has no pets yet.</span>
+{%- endif %}
+{%- for pet in pets %}
+<div class="pc-card" id="pet-{{ pet.id }}" style="width: 100%;">
+  <vaadin-horizontal-layout theme="spacing" style="width: 100%;">
+    <vaadin-form-layout style="width: 280px;" data-props='{"responsiveSteps":[{"minWidth":"0","columns":1,"labelsPosition":"aside"}]}'>
+      <vaadin-form-item><label slot="label">Name</label><span class="v-label"><b>{{ pet.name }}</b></span></vaadin-form-item>
+      <vaadin-form-item><label slot="label">Birth Date</label><span class="v-label">{{ pet.birth_date }}</span></vaadin-form-item>
+      <vaadin-form-item><label slot="label">Type</label><span class="v-label">{{ pet.pet_type }}</span></vaadin-form-item>
+    </vaadin-form-layout>
+    <vaadin-vertical-layout theme="spacing" style="width: 100%; flex-grow: 1;">
+      {%- if let Some(visits) = pet.visits %}
+      <vaadin-grid multi-sort-priority="prepend" all-rows-visible style="width: 100%;" data-items="visits-{{ pet.id }}">
+        <vaadin-grid-column path="date" header="Visit Date" width="140px" flex-grow="0"></vaadin-grid-column>
+        <vaadin-grid-column path="description" header="Description"></vaadin-grid-column>
+      </vaadin-grid>
+      <script type="application/json" id="visits-{{ pet.id }}">{{ visits|safe }}</script>
+      {%- else %}
+      <span class="v-label pc-muted">No visits yet.</span>
+      {%- endif %}
+      <vaadin-horizontal-layout theme="spacing">
+        <vaadin-button theme="tertiary-inline small" data-href="/pet-edit/{{ pet.owner_id }}/{{ pet.id }}">Edit Pet</vaadin-button>
+        <vaadin-button theme="tertiary-inline small" data-href="/visit-new/{{ pet.owner_id }}/{{ pet.id }}">Add Visit</vaadin-button>
+      </vaadin-horizontal-layout>
+    </vaadin-vertical-layout>
+  </vaadin-horizontal-layout>
+</div>
+{%- endfor %}
+{% endblock %}
