@@ -21,11 +21,12 @@ jar=$(ls target/spring-petclinic-vaadin-*.jar | grep -v -- '-plain' | head -1)
 dir=target/optimized
 java=${JAVA:-java}
 
-# Serial GC: no GC threads and the smallest bookkeeping. 64 MB heap: the application with 16 active users
-# stays under 40 MB of live data. C1 only (TieredStopAtLevel=1): about 60 MB less native memory for compiled
-# code and compiler threads, at a cost in peak throughput.
-default_flags="-XX:+UseSerialGC -Xms32m -Xmx64m -Xss512k -XX:MaxMetaspaceSize=128m \
- -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=32m -XX:+UseStringDeduplication"
+# Serial GC: no GC threads and the smallest bookkeeping. 128 MB heap: about 25 MB is live with 16 active users;
+# with 64 MB, collections are frequent enough to double the 99th percentile. 64 MB of code cache leaves room
+# for the C2 compiler. To trade throughput for memory, add -XX:TieredStopAtLevel=1 (C1 only): about 120 MB
+# less after load, but half the views per second at 16 users.
+default_flags="-XX:+UseSerialGC -Xms32m -Xmx128m -Xss512k -XX:MaxMetaspaceSize=128m \
+ -XX:ReservedCodeCacheSize=64m -XX:+UseStringDeduplication"
 flags=${JVM_FLAGS:-$default_flags}
 
 if [ ! -f $dir/app.jsa ] || [ "$jar" -nt $dir/app.jsa ]; then
