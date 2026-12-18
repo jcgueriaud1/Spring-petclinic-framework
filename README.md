@@ -45,10 +45,16 @@ With GraalVM 25 (`JAVA_HOME` pointing to it):
 
 ```bash
 mvn clean -Pnative -DskipTests package native:compile-no-fork    # about 4 minutes, 10 GB of memory
-target/spring-petclinic-vaadin -Xmx128m
+target/spring-petclinic-vaadin -Xmx64m
 ```
 
-It starts in under 0.1 s. `src/main/resources/META-INF/native-image/.../vaadin-flow/reachability-metadata.json`
+It starts in under 0.1 s and stays around 80 MB idle and 100 MB under load. The image is built for size (`-Os`, an
+88 MB binary that maps about 57 MB of code) and leaves out Flow's push (Atmosphere) and the Aura theme, which the
+application doesn't use. That costs speed: about 300 page views/s with 16 users on 4 cores, against 430 with `-O2`
+and `-Xmx128m` (110 MB idle, 140 MB under load). For speed, build with `-Dnative.optimization=-O2` and run with a larger
+heap.
+
+`src/main/resources/META-INF/native-image/.../vaadin-flow/reachability-metadata.json`
 lists what the image needs to keep for reflection and as resources: recorded with GraalVM's tracing agent while the
 Parity Check ran (`java -agentlib:native-image-agent=config-output-dir=... -jar ...`), plus all the declared methods
 of the renderer classes (LitRenderer looks up `getTemplateExpression` with `getDeclaredMethods`), the fields and

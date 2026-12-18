@@ -15,6 +15,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <main.class>org.springframework.samples.petclinic.PetClinicApplication</main.class>
+    <!-- native image: -Os optimises for size (smaller and lighter), -O2 for speed -->
+    <native.optimization>-Os</native.optimization>
 
     <vaadin.version>25.4.0</vaadin.version>
     <!-- the versions Spring Boot 4.2 managed -->
@@ -67,6 +69,18 @@
     <dependency>
       <groupId>com.vaadin</groupId>
       <artifactId>vaadin-core</artifactId>
+      <exclusions>
+        <!-- the application uses no server push: no Atmosphere, its thread pools or its client script -->
+        <exclusion>
+          <groupId>com.vaadin</groupId>
+          <artifactId>flow-push</artifactId>
+        </exclusion>
+        <!-- the Lumo theme only -->
+        <exclusion>
+          <groupId>com.vaadin</groupId>
+          <artifactId>vaadin-aura-theme</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.tomcat.embed</groupId>
@@ -382,6 +396,9 @@
             <configuration>
               <mainClass>${main.class}</mainClass>
               <imageName>${project.artifactId}</imageName>
+              <buildArgs>
+                <buildArg>${native.optimization}</buildArg>
+              </buildArgs>
               <metadataRepository>
                 <enabled>true</enabled>
               </metadataRepository>
