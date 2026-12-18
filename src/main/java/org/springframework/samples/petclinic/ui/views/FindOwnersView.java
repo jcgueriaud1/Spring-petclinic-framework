@@ -19,6 +19,7 @@ import org.springframework.samples.petclinic.owner.OwnerRepository;
 import org.springframework.samples.petclinic.owner.Pet;
 import org.springframework.samples.petclinic.ui.MainLayout;
 import org.springframework.samples.petclinic.ui.Navigation;
+import org.springframework.samples.petclinic.system.Services;
 
 /**
  * Search owners by last name and list the results. Parameters: an optional last name.
@@ -35,6 +36,11 @@ public class FindOwnersView extends AbstractPetClinicView implements BeforeEnter
 
     private final TextField lastName = new TextField("Last name");
     private final Grid<Owner> grid = new Grid<>();
+
+    /** The constructor Vaadin calls. */
+    public FindOwnersView() {
+        this(Services.owners());
+    }
 
     public FindOwnersView(OwnerRepository owners) {
         this.owners = owners;

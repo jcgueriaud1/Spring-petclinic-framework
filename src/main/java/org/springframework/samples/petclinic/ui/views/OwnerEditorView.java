@@ -18,6 +18,7 @@ import org.springframework.samples.petclinic.ui.MainLayout;
 import org.springframework.samples.petclinic.ui.Navigation;
 import org.springframework.samples.petclinic.ui.Notifications;
 import org.springframework.samples.petclinic.ui.ViewParams;
+import org.springframework.samples.petclinic.system.Services;
 
 /**
  * Create or update an owner. Parameters: {@code new} or {@code ownerId}.
@@ -38,6 +39,11 @@ public class OwnerEditorView extends AbstractPetClinicView implements BeforeEnte
     private final Binder<Owner> binder = new BeanValidationBinder<>(Owner.class);
     private final Button save = new Button();
     private Owner owner;
+
+    /** The constructor Vaadin calls. */
+    public OwnerEditorView() {
+        this(Services.owners());
+    }
 
     public OwnerEditorView(OwnerRepository owners) {
         this.owners = owners;

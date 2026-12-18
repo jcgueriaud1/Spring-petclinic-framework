@@ -5,21 +5,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.jdbc.test.autoconfigure.JdbcTest;
-import org.springframework.samples.petclinic.vet.VetRepository;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.stereotype.Repository;
+import java.util.UUID;
 
-@JdbcTest(includeFilters = @ComponentScan.Filter(Repository.class))
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.samples.petclinic.system.Database;
+import org.springframework.samples.petclinic.vet.VetRepository;
+
+/** Each test has its own in-memory database, loaded from the application's scripts. */
 class OwnerRepositoryTests {
 
-    @Autowired
+    private Database database;
     private OwnerRepository owners;
-
-    @Autowired
     private VetRepository vets;
+
+    @BeforeEach
+    void createDatabase() {
+        database = Database.inMemory("test-" + UUID.randomUUID());
+        owners = new OwnerRepository(database);
+        vets = new VetRepository(database);
+    }
+
+    @AfterEach
+    void dropDatabase() {
+        database.close();
+    }
 
     @Test
     void findsOwnersByLastNamePrefixIgnoringCase() {

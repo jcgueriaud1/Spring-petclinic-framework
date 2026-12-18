@@ -12,68 +12,48 @@ front end with a server-side **Vaadin** UI. The UI was written in Vaadin 8; on t
 | Layer      | Technology                                             |
 |------------|--------------------------------------------------------|
 | UI         | Vaadin 25 (Flow, Lumo theme, `@Route`)                 |
-| Integration| Vaadin Spring Boot starter                             |
-| Backend    | Spring Boot 4.2, JdbcClient, Hibernate Validator       |
+| Server     | Embedded Tomcat 11, started by `PetClinicApplication` (no Spring) |
+| Backend    | Plain JDBC (`system/Database`), Hibernate Validator    |
 | Database   | H2 in-memory, loaded from `db/h2/schema.sql` + `data.sql` |
-| Java       | 21 or newer                                            |
+| Java       | 21 or newer; GraalVM 25 for the native image           |
+
+The application has no dependency injection container: `PetClinicApplication` creates the database and the
+repositories (`system/Services`), registers Vaadin's servlet container initializers with the route classes
+(no class path scan) and starts Tomcat. Views get the repositories from `Services` in their no-argument
+constructor. A new view must be added to `PetClinicApplication.ROUTES`.
 
 ## Running
 
 ```bash
-mvn spring-boot:run
-# or
-mvn package && java -jar target/spring-petclinic-vaadin-1.0.0-SNAPSHOT.jar
+mvn package
+java -jar target/spring-petclinic-vaadin-1.0.0-SNAPSHOT.jar      # its dependencies are in target/lib
 ```
 
-Then open <http://localhost:8080>. The H2 console is at <http://localhost:8080/h2-console>
-(JDBC URL `jdbc:h2:mem:petclinic`).
+Then open <http://localhost:8080> (`--server.port=8081` or the `PORT` environment variable for another port).
+Every build is a production build (Vaadin's frontend bundle is built by `mvn package`): there is no development
+mode server and no hot reload.
 
 Any Maven build resolves the Parity Check suite's dependencies, so install the Unified API first:
 [The Unified API is a local SNAPSHOT build](#the-unified-api-is-a-local-snapshot-build).
 
-### Production build
-
-```bash
-mvn clean package -Pproduction
-java -jar target/spring-petclinic-vaadin-1.0.0-SNAPSHOT.jar --spring.profiles.active=prod
-```
-
-The `production` profile builds Vaadin's production bundle.
-
-`scripts/run-optimized.sh` runs that build with a smaller footprint: an extracted jar, a class data sharing
-archive (trained on the first run) and Serial GC with a 128 MB heap.
+`scripts/run-optimized.sh` runs the build with a smaller footprint: a class data sharing archive (trained on the
+first run) and Serial GC with a 128 MB heap.
 
 ### Native image
 
 With GraalVM 25 (`JAVA_HOME` pointing to it):
 
 ```bash
-mvn clean -Pproduction,native -DskipTests native:compile     # about 5 minutes, 10 GB of memory
-target/spring-petclinic-vaadin -Xmx128m --spring.profiles.active=prod
+mvn clean -Pnative -DskipTests package native:compile-no-fork    # about 4 minutes, 10 GB of memory
+target/spring-petclinic-vaadin -Xmx128m
 ```
 
-`src/main/resources/META-INF/native-image/.../vaadin-flow/reachability-metadata.json` holds what Spring's AOT
-processing doesn't find: recorded with GraalVM's tracing agent while the Parity Check ran
-(`java -agentlib:native-image-agent=config-output-dir=... -jar ...`), plus all the declared methods of the
-renderer classes (LitRenderer looks up `getTemplateExpression` with `getDeclaredMethods`) and the fields and
-methods of the application's classes (Binder). Re-record it after adding views or forms.
-
-## Features
-
-The screens match the original application, at the same paths:
-
-| Screen           | Path                       | Notes |
-|------------------|----------------------------|-------|
-| Welcome          | *(empty)*                  | |
-| Find owners      | `owners`                   | Search by last name prefix. Empty search lists everyone; a single match opens the owner. |
-| Owner details    | `owner/{ownerId}`          | Owner info, pets and their visits |
-| Add / edit owner | `owner-edit/{new\|ownerId}` | Bean Validation through `BeanValidationBinder` |
-| Add / edit pet   | `pet-edit/{ownerId}/{new\|petId}` | Unique pet name per owner, birth date not in the future |
-| Add visit        | `visit-new/{ownerId}/{petId}` | Shows previous visits |
-| Veterinarians    | `vets`                     | Cached with Spring Cache |
-| Error            | `oups`                     | Throws on purpose to show the error view |
-
-![Owner details](docs/owner-details.png)
+It starts in under 0.1 s. `src/main/resources/META-INF/native-image/.../vaadin-flow/reachability-metadata.json`
+lists what the image needs to keep for reflection and as resources: recorded with GraalVM's tracing agent while the
+Parity Check ran (`java -agentlib:native-image-agent=config-output-dir=... -jar ...`), plus all the declared methods
+of the renderer classes (LitRenderer looks up `getTemplateExpression` with `getDeclaredMethods`), the fields and
+methods of the application's classes (Binder), the database scripts and `META-INF/resources`. Record it again after
+adding views or forms.
 
 The screenshots show the Vaadin 8 application.
 
@@ -81,11 +61,11 @@ The screenshots show the Vaadin 8 application.
 
 ```
 src/main/java/org/springframework/samples/petclinic
-├── PetClinicApplication.java   Spring Boot application and Vaadin application shell
+├── PetClinicApplication.java   starts Tomcat and Vaadin; the Vaadin application shell
 ├── model/        BaseEntity, NamedEntity, Person
 ├── owner/        Owner, Pet, PetType, Visit, OwnerRepository
 ├── vet/          Vet, Specialty, VetRepository
-├── system/       cache configuration
+├── system/       Database (JDBC helpers), Services, StaticResourceServlet
 └── ui/
     ├── MainLayout.java         navbar and the view area
     ├── Navigation.java         navigation shortcuts between views
@@ -93,7 +73,7 @@ src/main/java/org/springframework/samples/petclinic
     ├── Labels, DateFields, Notifications   Vaadin 8 components, migrated for parity
     └── views/                  one class per screen, the error view and the not-found view
 src/main/resources
-├── application.properties
+├── META-INF/native-image/       reachability metadata for the native image
 ├── db/h2/                      schema and sample data
 └── META-INF/resources/         styles/petclinic.css and img/
 ```
@@ -105,7 +85,8 @@ mvn test
 ```
 
 - `OwnerRepositoryTests`: JDBC queries and saves of pets and visits
-- `PetClinicApplicationTests`: boots the whole app and checks the Vaadin bootstrap page and the stylesheet
+- `PetClinicApplicationTests`: starts the whole application on a free port and checks the Vaadin bootstrap page
+  and the stylesheet
 - `ViewParamsTests`: path parameter parsing
 
 ## Parity Check
@@ -138,7 +119,7 @@ The applications run outside the tests. A plain `mvn test` runs the unit tests o
 git worktree add ../petclinic-vaadin8 main
 (cd ../petclinic-vaadin8 && mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8088) &
 # the migrated application, on http://localhost:8080
-mvn spring-boot:run &
+mvn package -DskipTests && java -jar target/spring-petclinic-vaadin-1.0.0-SNAPSHOT.jar &
 
 mvn test -Pparity-vaadin8 -Dvaadin.testing.evidence-dir=target/evidence-vaadin8
 mvn test -Pparity-flow -Dparity -Dvaadin.testing.evidence-dir=target/evidence-flow

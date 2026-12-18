@@ -24,6 +24,7 @@ import org.springframework.samples.petclinic.ui.Labels;
 import org.springframework.samples.petclinic.ui.MainLayout;
 import org.springframework.samples.petclinic.ui.Navigation;
 import org.springframework.samples.petclinic.ui.ViewParams;
+import org.springframework.samples.petclinic.system.Services;
 
 /**
  * Owner information with the owner's pets and their visits. Parameters: {@code ownerId}.
@@ -36,6 +37,11 @@ public class OwnerDetailsView extends AbstractPetClinicView implements BeforeEnt
     static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final OwnerRepository owners;
+
+    /** The constructor Vaadin calls. */
+    public OwnerDetailsView() {
+        this(Services.owners());
+    }
 
     public OwnerDetailsView(OwnerRepository owners) {
         this.owners = owners;

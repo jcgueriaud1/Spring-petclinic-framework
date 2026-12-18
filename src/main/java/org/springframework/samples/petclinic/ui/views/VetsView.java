@@ -10,6 +10,7 @@ import com.vaadin.flow.router.Route;
 import org.springframework.samples.petclinic.ui.MainLayout;
 import org.springframework.samples.petclinic.vet.Vet;
 import org.springframework.samples.petclinic.vet.VetRepository;
+import org.springframework.samples.petclinic.system.Services;
 
 /**
  * Lists the veterinarians and their specialties.
@@ -21,6 +22,11 @@ public class VetsView extends AbstractPetClinicView implements BeforeEnterObserv
 
     private final VetRepository vets;
     private final Grid<Vet> grid = new Grid<>();
+
+    /** The constructor Vaadin calls. */
+    public VetsView() {
+        this(Services.vets());
+    }
 
     public VetsView(VetRepository vets) {
         this.vets = vets;

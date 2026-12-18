@@ -27,6 +27,7 @@ import org.springframework.samples.petclinic.ui.MainLayout;
 import org.springframework.samples.petclinic.ui.Navigation;
 import org.springframework.samples.petclinic.ui.Notifications;
 import org.springframework.samples.petclinic.ui.ViewParams;
+import org.springframework.samples.petclinic.system.Services;
 
 /**
  * Create or update a pet. Parameters: {@code ownerId/new} or {@code ownerId/petId}.
@@ -49,6 +50,11 @@ public class PetEditorView extends AbstractPetClinicView implements BeforeEnterO
 
     private Owner owner;
     private Pet pet;
+
+    /** The constructor Vaadin calls. */
+    public PetEditorView() {
+        this(Services.owners());
+    }
 
     public PetEditorView(OwnerRepository owners) {
         this.owners = owners;

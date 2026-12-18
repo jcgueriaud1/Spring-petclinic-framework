@@ -7,38 +7,32 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.samples.petclinic.system.Database;
 
 /**
- * Repository class for {@link Owner} domain objects, with their pets and visits, in plain SQL ({@link JdbcClient}).
- * An owner is always loaded whole: its pets (by name), each pet's type and its visits, in one query per table for any
- * number of owners.
+ * Repository class for {@link Owner} domain objects, with their pets and visits, in plain SQL. An owner is always
+ * loaded whole: its pets (by name), each pet's type and its visits, in one query per table for any number of owners.
  */
-@Repository
 public class OwnerRepository {
 
-    private final JdbcClient jdbc;
-    private final TransactionTemplate transactions;
+    private static final String OWNER_COLUMNS = "id, first_name, last_name, address, city, telephone";
 
-    public OwnerRepository(JdbcClient jdbc, TransactionTemplate transactions) {
-        this.jdbc = jdbc;
-        this.transactions = transactions;
+    private final Database db;
+
+    public OwnerRepository(Database db) {
+        this.db = db;
     }
 
     /**
      * Retrieve all {@link PetType}s from the data store.
      */
     public List<PetType> findPetTypes() {
-        return jdbc.sql("SELECT id, name FROM types ORDER BY name").query((rs, row) -> {
+        return db.query("SELECT id, name FROM types ORDER BY name", rs -> {
             PetType type = new PetType();
             type.setId(rs.getInt("id"));
             type.setName(rs.getString("name"));
             return type;
-        }).list();
+        });
     }
 
     /**
@@ -46,17 +40,14 @@ public class OwnerRepository {
      * <i>starts</i> with the given name, ignoring case.
      */
     public List<Owner> findByLastName(String lastName) {
-        List<Owner> owners = jdbc.sql("""
-                SELECT id, first_name, last_name, address, city, telephone FROM owners
-                WHERE LOWER(last_name) LIKE LOWER(CONCAT(:lastName, '%'))
-                ORDER BY last_name, first_name""")
-                .param("lastName", lastName).query((rs, row) -> owner(rs)).list();
+        List<Owner> owners = db.query("SELECT " + OWNER_COLUMNS + """
+                 FROM owners WHERE LOWER(last_name) LIKE LOWER(CONCAT(?, '%'))
+                ORDER BY last_name, first_name""", OwnerRepository::owner, lastName);
         return withPets(owners);
     }
 
     public Optional<Owner> findById(Integer id) {
-        List<Owner> owners = jdbc.sql("SELECT id, first_name, last_name, address, city, telephone FROM owners WHERE id = :id")
-                .param("id", id).query((rs, row) -> owner(rs)).list();
+        List<Owner> owners = db.query("SELECT " + OWNER_COLUMNS + " FROM owners WHERE id = ?", OwnerRepository::owner, id);
         return withPets(owners).stream().findFirst();
     }
 
@@ -64,42 +55,31 @@ public class OwnerRepository {
      * Inserts or updates the owner, and inserts or updates its pets and inserts their new visits.
      */
     public Owner save(Owner owner) {
-        return transactions.execute(status -> {
+        return db.inTransaction(() -> {
             if (owner.isNew()) {
-                owner.setId(insert("""
-                        INSERT INTO owners (first_name, last_name, address, city, telephone)
-                        VALUES (:firstName, :lastName, :address, :city, :telephone)""", ownerParams(owner)));
+                owner.setId(db.insert("""
+                        INSERT INTO owners (first_name, last_name, address, city, telephone) VALUES (?, ?, ?, ?, ?)""",
+                        owner.getFirstName(), owner.getLastName(), owner.getAddress(), owner.getCity(),
+                        owner.getTelephone()));
             } else {
-                Map<String, Object> params = ownerParams(owner);
-                params.put("id", owner.getId());
-                jdbc.sql("""
-                        UPDATE owners SET first_name = :firstName, last_name = :lastName, address = :address,
-                        city = :city, telephone = :telephone WHERE id = :id""").params(params).update();
+                db.update("""
+                        UPDATE owners SET first_name = ?, last_name = ?, address = ?, city = ?, telephone = ?
+                        WHERE id = ?""", owner.getFirstName(), owner.getLastName(), owner.getAddress(),
+                        owner.getCity(), owner.getTelephone(), owner.getId());
             }
             for (Pet pet : owner.getPets()) {
-                Map<String, Object> params = new HashMap<>();
-                params.put("name", pet.getName());
-                params.put("birthDate", pet.getBirthDate());
-                params.put("typeId", pet.getType() == null ? null : pet.getType().getId());
-                params.put("ownerId", owner.getId());
+                Integer typeId = pet.getType() == null ? null : pet.getType().getId();
                 if (pet.isNew()) {
-                    pet.setId(insert("""
-                            INSERT INTO pets (name, birth_date, type_id, owner_id)
-                            VALUES (:name, :birthDate, :typeId, :ownerId)""", params));
+                    pet.setId(db.insert("INSERT INTO pets (name, birth_date, type_id, owner_id) VALUES (?, ?, ?, ?)",
+                            pet.getName(), pet.getBirthDate(), typeId, owner.getId()));
                 } else {
-                    params.put("id", pet.getId());
-                    jdbc.sql("UPDATE pets SET name = :name, birth_date = :birthDate, type_id = :typeId WHERE id = :id")
-                            .params(params).update();
+                    db.update("UPDATE pets SET name = ?, birth_date = ?, type_id = ? WHERE id = ?",
+                            pet.getName(), pet.getBirthDate(), typeId, pet.getId());
                 }
                 for (Visit visit : pet.getVisits()) {
                     if (visit.isNew()) {
-                        Map<String, Object> visitParams = new HashMap<>();
-                        visitParams.put("petId", pet.getId());
-                        visitParams.put("date", visit.getDate());
-                        visitParams.put("description", visit.getDescription());
-                        visit.setId(insert("""
-                                INSERT INTO visits (pet_id, visit_date, description)
-                                VALUES (:petId, :date, :description)""", visitParams));
+                        visit.setId(db.insert("INSERT INTO visits (pet_id, visit_date, description) VALUES (?, ?, ?)",
+                                pet.getId(), visit.getDate(), visit.getDescription()));
                     }
                 }
             }
@@ -108,23 +88,7 @@ public class OwnerRepository {
     }
 
     public long count() {
-        return jdbc.sql("SELECT COUNT(*) FROM owners").query(Long.class).single();
-    }
-
-    private Integer insert(String sql, Map<String, Object> params) {
-        KeyHolder keys = new GeneratedKeyHolder();
-        jdbc.sql(sql).params(params).update(keys, "id");
-        return keys.getKeyAs(Integer.class);
-    }
-
-    private static Map<String, Object> ownerParams(Owner owner) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("firstName", owner.getFirstName());
-        params.put("lastName", owner.getLastName());
-        params.put("address", owner.getAddress());
-        params.put("city", owner.getCity());
-        params.put("telephone", owner.getTelephone());
-        return params;
+        return db.query("SELECT COUNT(*) FROM owners", rs -> rs.getLong(1)).get(0);
     }
 
     private static Owner owner(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -146,11 +110,11 @@ public class OwnerRepository {
         Map<Integer, Owner> byId = new HashMap<>();
         owners.forEach(owner -> byId.put(owner.getId(), owner));
         Map<Integer, Pet> pets = new HashMap<>();
-        jdbc.sql("""
+        List<Integer> ownerIds = new ArrayList<>(byId.keySet());
+        db.forEach("""
                 SELECT p.id, p.name, p.birth_date, p.owner_id, t.id AS type_id, t.name AS type_name
                 FROM pets p JOIN types t ON t.id = p.type_id
-                WHERE p.owner_id IN (:owners) ORDER BY p.name""")
-                .param("owners", new ArrayList<>(byId.keySet())).query(rs -> {
+                WHERE p.owner_id IN (""" + Database.placeholders(ownerIds) + ") ORDER BY p.name", rs -> {
                     Pet pet = new Pet();
                     pet.setId(rs.getInt("id"));
                     pet.setName(rs.getString("name"));
@@ -161,16 +125,17 @@ public class OwnerRepository {
                     pet.setType(type);
                     byId.get(rs.getInt("owner_id")).addPet(pet);
                     pets.put(pet.getId(), pet);
-                });
+                }, ownerIds);
         if (!pets.isEmpty()) {
-            jdbc.sql("SELECT id, pet_id, visit_date, description FROM visits WHERE pet_id IN (:pets) ORDER BY visit_date DESC")
-                    .param("pets", new ArrayList<>(pets.keySet())).query(rs -> {
+            List<Integer> petIds = new ArrayList<>(pets.keySet());
+            db.forEach("SELECT id, pet_id, visit_date, description FROM visits WHERE pet_id IN ("
+                    + Database.placeholders(petIds) + ") ORDER BY visit_date DESC", rs -> {
                         Visit visit = new Visit();
                         visit.setId(rs.getInt("id"));
                         visit.setDate(rs.getObject("visit_date", LocalDate.class));
                         visit.setDescription(rs.getString("description"));
                         pets.get(rs.getInt("pet_id")).addVisit(visit);
-                    });
+                    }, petIds);
         }
         return owners;
     }
