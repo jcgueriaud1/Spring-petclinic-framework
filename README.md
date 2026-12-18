@@ -147,6 +147,12 @@ mvn test -Pparity-flow -Dparity -Dvaadin.testing.evidence-dir=target/evidence-fl
 the browser. It is a Parity Migration too: the whole Parity Check suite passes on it, unchanged. See
 [rust/README.md](rust/README.md).
 
+## Hilla
+
+`hilla/` is this application with Hilla: React views in the browser, on the same Vaadin web components and Lumo
+theme, calling two Spring services. The whole Parity Check suite passes on it too, on the JVM and as a native image.
+See [hilla/README.md](hilla/README.md).
+
 ## License
 
 The original Spring PetClinic is released under the Apache License 2.0; this fork keeps that license.
