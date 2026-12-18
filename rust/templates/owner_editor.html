@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block view %}
+<span class="v-label pc-title">Owner</span>
+<vaadin-form-layout style="max-width: 320px;" data-form data-props='{"responsiveSteps":[{"minWidth":"0","columns":1}]}'>
+  <vaadin-text-field id="firstName" label="First Name" data-field="firstName" value="{{ values.first_name }}" manual-validation autofocus style="width: 320px;"></vaadin-text-field>
+  <vaadin-text-field id="lastName" label="Last Name" data-field="lastName" value="{{ values.last_name }}" manual-validation style="width: 320px;"></vaadin-text-field>
+  <vaadin-text-field id="address" label="Address" data-field="address" value="{{ values.address }}" manual-validation style="width: 320px;"></vaadin-text-field>
+  <vaadin-text-field id="city" label="City" data-field="city" value="{{ values.city }}" manual-validation style="width: 320px;"></vaadin-text-field>
+  <vaadin-text-field id="telephone" label="Telephone" data-field="telephone" value="{{ values.telephone }}" manual-validation style="width: 320px;"></vaadin-text-field>
+  <vaadin-horizontal-layout theme="spacing">
+    <vaadin-button theme="primary" id="save-owner" data-submit data-shortcut="Enter">{{ save }}</vaadin-button>
+    <vaadin-button data-href="{{ cancel }}">Cancel</vaadin-button>
+  </vaadin-horizontal-layout>
+</vaadin-form-layout>
+{% endblock %}

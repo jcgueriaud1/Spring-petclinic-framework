@@ -1,0 +1,26 @@
+{
+  "name": "petclinic-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p . && vite build"
+  },
+  "dependencies": {
+    "@vaadin/button": "25.4.0",
+    "@vaadin/combo-box": "25.4.0",
+    "@vaadin/date-picker": "25.4.0",
+    "@vaadin/form-layout": "25.4.0",
+    "@vaadin/grid": "25.4.0",
+    "@vaadin/horizontal-layout": "25.4.0",
+    "@vaadin/icon": "25.4.0",
+    "@vaadin/icons": "25.4.0",
+    "@vaadin/notification": "25.4.0",
+    "@vaadin/text-field": "25.4.0",
+    "@vaadin/vaadin-lumo-styles": "25.4.0",
+    "@vaadin/vertical-layout": "25.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}

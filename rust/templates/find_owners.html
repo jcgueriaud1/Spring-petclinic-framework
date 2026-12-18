@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block view %}
+<span class="v-label pc-title">Find Owners</span>
+<vaadin-horizontal-layout theme="spacing" style="align-items: baseline;">
+  <vaadin-text-field id="lastName" label="Last name" placeholder="e.g. Davis" value="{{ last_name }}" manual-validation autofocus style="width: 280px;"{% if let Some(error) = error %} invalid error-message="{{ error }}"{% endif %}></vaadin-text-field>
+  <vaadin-button theme="primary" id="find-owner" data-search="/api/owners" data-shortcut="Enter"><vaadin-icon icon="vaadin:search" slot="prefix"></vaadin-icon>Find Owner</vaadin-button>
+  <vaadin-button id="add-owner" data-href="/owner-edit/new"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>Add Owner</vaadin-button>
+</vaadin-horizontal-layout>
+<vaadin-grid id="owners-grid" multi-sort-priority="prepend" style="width: 100%;" data-items="owners-items" data-max-rows="10">
+  <vaadin-grid-column path="nameSort" data-text="name" data-link="href" data-sorter="Name"></vaadin-grid-column>
+  <vaadin-grid-column path="address" header="Address"></vaadin-grid-column>
+  <vaadin-grid-column path="city" header="City"></vaadin-grid-column>
+  <vaadin-grid-column path="telephone" header="Telephone"></vaadin-grid-column>
+  <vaadin-grid-column path="pets" header="Pets"></vaadin-grid-column>
+</vaadin-grid>
+{% endblock %}
+{% block data %}
+<script type="application/json" id="owners-items">{{ items|safe }}</script>
+{% endblock %}
