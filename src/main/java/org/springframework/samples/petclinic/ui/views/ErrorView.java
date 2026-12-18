@@ -10,6 +10,9 @@ import com.vaadin.flow.router.ParentLayout;
 
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.samples.petclinic.ui.Labels;
 import org.springframework.samples.petclinic.ui.MainLayout;
 
@@ -18,6 +21,8 @@ import org.springframework.samples.petclinic.ui.MainLayout;
  */
 @ParentLayout(MainLayout.class)
 public class ErrorView extends AbstractPetClinicView implements HasErrorParameter<Exception> {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ErrorView.class);
 
     private final Span message = Labels.label("", "pc-error-message");
 
@@ -32,6 +37,7 @@ public class ErrorView extends AbstractPetClinicView implements HasErrorParamete
 
     @Override
     public int setErrorParameter(BeforeEnterEvent event, ErrorParameter<Exception> parameter) {
+        LOG.error("Error while showing {}", event.getLocation().getPath(), parameter.getCaughtException());
         Throwable error = relevant(parameter.getCaughtException());
         message.setText(error == null || error.getMessage() == null
                 ? "An unexpected error occurred." : error.getMessage());

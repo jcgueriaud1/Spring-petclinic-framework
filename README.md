@@ -40,6 +40,24 @@ java -jar target/spring-petclinic-vaadin-1.0.0-SNAPSHOT.jar --spring.profiles.ac
 
 The `production` profile builds Vaadin's production bundle.
 
+`scripts/run-optimized.sh` runs that build with a smaller footprint: an extracted jar, a class data sharing
+archive (trained on the first run) and Serial GC with a 128 MB heap.
+
+### Native image
+
+With GraalVM 25 (`JAVA_HOME` pointing to it):
+
+```bash
+mvn clean -Pproduction,native -DskipTests native:compile     # about 5 minutes, 10 GB of memory
+target/spring-petclinic-vaadin -Xmx128m --spring.profiles.active=prod
+```
+
+`src/main/resources/META-INF/native-image/.../vaadin-flow/reachability-metadata.json` holds what Spring's AOT
+processing doesn't find: recorded with GraalVM's tracing agent while the Parity Check ran
+(`java -agentlib:native-image-agent=config-output-dir=... -jar ...`), plus all the declared methods of the
+renderer classes (LitRenderer looks up `getTemplateExpression` with `getDeclaredMethods`) and the fields and
+methods of the application's classes (Binder). Re-record it after adding views or forms.
+
 ## Features
 
 The screens match the original application, at the same paths:
