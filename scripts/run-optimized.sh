@@ -23,7 +23,7 @@ java=${JAVA:-java}
 
 # Serial GC: no GC threads and the smallest bookkeeping. 64 MB heap: the application with 16 active users
 # stays under 40 MB of live data. C1 only (TieredStopAtLevel=1): about 60 MB less native memory for compiled
-# code and compiler threads, at a cost in peak throughput (see docs/performance.md).
+# code and compiler threads, at a cost in peak throughput.
 default_flags="-XX:+UseSerialGC -Xms32m -Xmx64m -Xss512k -XX:MaxMetaspaceSize=128m \
  -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=32m -XX:+UseStringDeduplication"
 flags=${JVM_FLAGS:-$default_flags}
