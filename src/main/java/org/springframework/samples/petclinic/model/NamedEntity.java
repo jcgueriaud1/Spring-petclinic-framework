@@ -1,16 +1,12 @@
 package org.springframework.samples.petclinic.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.MappedSuperclass;
 import jakarta.validation.constraints.NotBlank;
 
 /**
  * Simple JavaBean domain object adding a name property to {@link BaseEntity}.
  */
-@MappedSuperclass
 public class NamedEntity extends BaseEntity {
 
-    @Column(name = "name")
     @NotBlank
     private String name;
 

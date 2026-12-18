@@ -4,13 +4,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderBy;
-import jakarta.persistence.Table;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 
@@ -19,25 +12,18 @@ import org.springframework.samples.petclinic.model.Person;
 /**
  * Simple JavaBean domain object representing an owner.
  */
-@Entity
-@Table(name = "owners")
 public class Owner extends Person {
 
-    @Column(name = "address")
     @NotBlank
     private String address;
 
-    @Column(name = "city")
     @NotBlank
     private String city;
 
-    @Column(name = "telephone")
     @NotBlank
     @Digits(fraction = 0, integer = 10)
     private String telephone;
 
-    @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
-    @OrderBy("name")
     private List<Pet> pets = new ArrayList<>();
 
     public String getAddress() {

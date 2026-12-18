@@ -7,12 +7,12 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.JdbcTest;
 import org.springframework.samples.petclinic.vet.VetRepository;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.stereotype.Repository;
 
-@DataJpaTest(includeFilters = @ComponentScan.Filter(Repository.class))
+@JdbcTest(includeFilters = @ComponentScan.Filter(Repository.class))
 class OwnerRepositoryTests {
 
     @Autowired

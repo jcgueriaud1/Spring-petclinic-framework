@@ -13,7 +13,7 @@ front end with a server-side **Vaadin** UI. The UI was written in Vaadin 8; on t
 |------------|--------------------------------------------------------|
 | UI         | Vaadin 25 (Flow, Lumo theme, `@Route`)                 |
 | Integration| Vaadin Spring Boot starter                             |
-| Backend    | Spring Boot 4.1, Spring Data JPA, Hibernate Validator  |
+| Backend    | Spring Boot 4.2, JdbcClient, Hibernate Validator       |
 | Database   | H2 in-memory, loaded from `db/h2/schema.sql` + `data.sql` |
 | Java       | 21 or newer                                            |
 
@@ -86,7 +86,7 @@ src/main/resources
 mvn test
 ```
 
-- `OwnerRepositoryTests`: JPA queries and cascading saves of pets and visits
+- `OwnerRepositoryTests`: JDBC queries and saves of pets and visits
 - `PetClinicApplicationTests`: boots the whole app and checks the Vaadin bootstrap page and the stylesheet
 - `ViewParamsTests`: path parameter parsing
 
