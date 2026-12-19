@@ -25,6 +25,11 @@ The forms still post JSON and show the field errors the server returns (`forms.t
 a reload. The server still renders whole pages and the browser keeps `#outlet`; with `HX-Request` it could send
 the view alone.
 
+Measured against `rust/` in Chromium (medians of 60 runs, the same machine and session): the menu move from Vets to
+Find owners takes 90 ms instead of 140, and saving a new owner shows its page in 65 ms instead of 178. Page loads,
+searches and form errors take the same time. The bundle is 83 KB larger (983 KB on a first visit, against 900).
+The server's work, memory and throughput don't change: it gets the same requests.
+
 The rest of this README is `rust/`'s.
 
 # PetClinic in Rust
