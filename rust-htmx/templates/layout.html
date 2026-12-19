@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ layout.title() }}</title>
+  <script>
+    // The Flow client registry, which the UI tests' driver reads to wait for the server after each action: it waits
+    // while a client is active. app.js counts the requests in flight in `pending`. Not named "TypeScript": the driver
+    // waits three seconds for a Flow client to start when that is the only one.
+    window.Vaadin = window.Vaadin || {};
+    window.Vaadin.Flow = { clients: { petclinic: { pending: 0, isActive() { return this.pending > 0; } } } };
+  </script>
+  <style>
+    /* as Flow's index.html */
+    html, body, #outlet {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/styles/petclinic.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<!-- htmx: a request from a button with hx-get fetches the page, swaps its #outlet for this one's and pushes the URL.
+     The bundle, the web components and the theme stay loaded. -->
+<body hx-target="#outlet" hx-select="#outlet" hx-swap="outerHTML show:window:top" hx-push-url="true">
+  <div id="outlet" hx-history-elt>
+    <div class="pc-root" style="width: 100%; height: 100%;">
+      <div class="pc-navbar">
+        <span class="v-label pc-brand"><vaadin-icon icon="vaadin:heart"></vaadin-icon><span> Pet</span><b>Clinic</b></span>
+        <div class="pc-nav-items">
+          {%- for item in layout.nav %}
+          <vaadin-button class="pc-nav-item{% if item.active %} active{% endif %}" theme="tertiary" id="{{ item.id() }}" hx-get="{{ item.href() }}"><vaadin-icon icon="vaadin:{{ item.icon }}" slot="prefix"></vaadin-icon>{{ item.caption }}</vaadin-button>
+          {%- endfor %}
+        </div>
+      </div>
+      <div class="pc-view-container">
+        <div class="pc-page">
+          <vaadin-vertical-layout class="pc-view" theme="spacing padding" style="width: 100%;">
+            {%- block view %}{% endblock %}
+          </vaadin-vertical-layout>
+        </div>
+      </div>
+    </div>
+    {%- block data %}{% endblock %}
+  </div>
+</body>
+</html>

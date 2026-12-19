@@ -1,0 +1,6 @@
+{% extends "layout.html" %}
+{% block view %}
+<span class="v-label pc-title">Page not found</span>
+<span class="v-label">There is no page called "{{ path }}".</span>
+<vaadin-button class="pc-link" theme="tertiary-inline" hx-get="/owners">Find owners</vaadin-button>
+{% endblock %}

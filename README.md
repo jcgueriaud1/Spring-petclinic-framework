@@ -147,6 +147,9 @@ mvn test -Pparity-flow -Dparity -Dvaadin.testing.evidence-dir=target/evidence-fl
 the browser. It is a Parity Migration too: the whole Parity Check suite passes on it, unchanged. See
 [rust/README.md](rust/README.md).
 
+`rust-htmx/` is the same Rust application with htmx: moving between views and saving swap the next page into the
+current one instead of reloading it. See [rust-htmx/README.md](rust-htmx/README.md).
+
 ## Hilla
 
 `hilla/` is this application with Hilla: React views in the browser, on the same Vaadin web components and Lumo

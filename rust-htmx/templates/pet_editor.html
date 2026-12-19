@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block view %}
+<span class="v-label pc-title">{{ title }}</span>
+<vaadin-form-layout style="max-width: 320px;" data-form data-props='{"responsiveSteps":[{"minWidth":"0","columns":1}]}'>
+  <vaadin-form-item><label slot="label">Owner</label><span class="v-label" id="pet-owner">{{ owner_name }}</span></vaadin-form-item>
+  <vaadin-text-field id="name" label="Name" data-field="name" value="{{ name }}" required manual-validation autofocus style="width: 320px;"></vaadin-text-field>
+  <vaadin-date-picker id="birthDate" label="Birth Date" data-field="birthDate" value="{{ birth_date }}" placeholder="yyyy-MM-dd" max="{{ max_date }}" required manual-validation></vaadin-date-picker>
+  <vaadin-combo-box id="type" label="Type" data-field="type" data-props='{{ type_props }}' required manual-validation></vaadin-combo-box>
+  <vaadin-horizontal-layout theme="spacing">
+    <vaadin-button theme="primary" id="save-pet" data-submit data-shortcut="Enter">{{ save }}</vaadin-button>
+    <vaadin-button hx-get="/owner/{{ owner_id }}">Cancel</vaadin-button>
+  </vaadin-horizontal-layout>
+</vaadin-form-layout>
+{% endblock %}
